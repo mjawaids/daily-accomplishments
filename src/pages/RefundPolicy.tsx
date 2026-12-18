@@ -23,7 +23,7 @@ const RefundPolicy: React.FC = () => {
                 <li>Paddle processes all payments and issues refunds on our behalf.</li>
                 <li>You can request a refund within <strong>30 days</strong> of purchase if you are not satisfied.</li>
                 <li>After 30 days, refunds are not guaranteed. Exceptions may apply for technical issues that prevent use of the service.</li>
-                <li>Refund requests should be sent to <a href="mailto:jawaid@jawaid.dev" className="text-blue-600 dark:text-blue-400 underline underline-offset-2">jawaid@jawaid.dev</a>.</li>
+                <li>Refund requests should be sent to <a href="mailto:support@ibexoft.com" className="text-blue-600 dark:text-blue-400 underline underline-offset-2">support@ibexoft.com</a>.</li>
               </ul>
             </div>
           </div>

@@ -59,7 +59,7 @@ const PrivacyPolicy: React.FC = () => {
               <h2 className="text-2xl font-bold text-slate-800 dark:text-white mt-8 mb-4">Your Rights</h2>
               <p className="mb-6">
                 You may have rights to access, correct, or delete your personal data depending on your jurisdiction. 
-                Contact us at <a href="mailto:jawaid@jawaid.dev" className="text-blue-600 dark:text-blue-400 underline underline-offset-2">jawaid@jawaid.dev</a>.
+                Contact us at <a href="mailto:support@ibexoft.com" className="text-blue-600 dark:text-blue-400 underline underline-offset-2">support@ibexoft.com</a>.
               </p>
 
               <h2 className="text-2xl font-bold text-slate-800 dark:text-white mt-8 mb-4">Deleting Your Account</h2>

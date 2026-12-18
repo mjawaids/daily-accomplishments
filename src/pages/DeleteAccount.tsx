@@ -7,7 +7,7 @@ import { PageFooter } from '../components/PageFooter';
    web address; the Profile screen links here and the Play Console lists this
    URL. Keep it in step with the Privacy Policy. */
 
-const SUPPORT_EMAIL = 'jawaid@jawaid.dev';
+const SUPPORT_EMAIL = 'support@ibexoft.com';
 const MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('DailyWins account deletion request')}`;
 
 const DeleteAccount: React.FC = () => {
