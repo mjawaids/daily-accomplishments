@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom';
 import { Calendar, ExternalLink } from 'lucide-react';
 import { IBEXOFT_CONTACT_PATH, ibexoftUrl, jawaidUrl } from '../lib/links';
+import { isPlayBuild } from '../lib/playBuild';
 
 export function PageFooter() {
+  // The Play app is consumption-only: no route to the checkout (lib/playBuild.ts).
+  const showPricing = !isPlayBuild();
   return (
     <footer className="bg-slate-800 dark:bg-slate-900 text-white mt-12">
       <div className="container mx-auto px-4 py-8">
@@ -23,8 +26,12 @@ export function PageFooter() {
             <span className="text-slate-500">•</span>
             <Link to="/terms" className="text-blue-400 hover:text-blue-300 transition-colors">Terms & Conditions</Link>
             <span className="text-slate-500">•</span>
-            <Link to="/pricing" className="text-blue-400 hover:text-blue-300 transition-colors">Pricing</Link>
-            <span className="text-slate-500">•</span>
+            {showPricing && (
+              <>
+                <Link to="/pricing" className="text-blue-400 hover:text-blue-300 transition-colors">Pricing</Link>
+                <span className="text-slate-500">•</span>
+              </>
+            )}
             <a
               href={ibexoftUrl(IBEXOFT_CONTACT_PATH, 'support', 'page-footer')}
               target="_blank"

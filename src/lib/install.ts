@@ -1,4 +1,6 @@
-/* Installing DailyWins as an app (it is a PWA; there are no store builds).
+/* Installing DailyWins as an app from the browser (it is a PWA). The Google
+   Play app is a separate route to the same site (see lib/playBuild.ts); inside
+   it this module always reports 'installed'.
 
    Browsers differ in what a page can do here, so every "Install app" entry
    point reads one mode from this module:
@@ -18,6 +20,7 @@
    the buttons. */
 import { useSyncExternalStore } from 'react';
 import { trackPWAEvent } from './analytics';
+import { isPlayBuild } from './playBuild';
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -58,7 +61,8 @@ function isMacSafariWithDock(): boolean {
 
 export function getInstallMode(): InstallMode {
   if (typeof window === 'undefined') return 'none';
-  if (installedNow || isStandalone()) return 'installed';
+  // The Google Play app is already an installed app: never offer to install the PWA inside it.
+  if (installedNow || isStandalone() || isPlayBuild()) return 'installed';
   if (deferred) return 'prompt';
   if (isIos()) return 'ios';
   if (isMacSafariWithDock()) return 'mac-safari';

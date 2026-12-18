@@ -16,6 +16,7 @@ import TermsConditions from './pages/TermsConditions';
 import Pricing from './pages/Pricing';
 import CheckoutSuccess from './pages/CheckoutSuccess';
 import { openCheckout } from './lib/paddle';
+import { isPlayBuild } from './lib/playBuild';
 import type { User } from '@supabase/supabase-js';
 
 /** Email sign-ups are caught in handleAuthSuccess; this catches accounts whose
@@ -110,7 +111,8 @@ function App() {
       setPendingOnboarding(true);
     }
     const params = new URLSearchParams(location.search);
-    if (params.get('checkout') === 'pro') setShouldOpenCheckout(true);
+    // Never open the Paddle checkout inside the Google Play app (lib/playBuild.ts).
+    if (params.get('checkout') === 'pro' && !isPlayBuild()) setShouldOpenCheckout(true);
   };
 
   const handleSignOut = async () => {
@@ -165,6 +167,8 @@ function App() {
     return <Auth onAuthSuccess={handleAuthSuccess} initialMode={authMode} />;
   };
 
+  const playBuild = isPlayBuild();
+
   return (
     <>
       <UpdateBanner />
@@ -173,8 +177,10 @@ function App() {
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/refund" element={<RefundPolicy />} />
         <Route path="/terms" element={<TermsConditions />} />
-        <Route path="/pricing" element={<Pricing />} />
-        <Route path="/checkout-success" element={<CheckoutSuccess />} />
+        {/* The Google Play app is consumption-only, so its pricing and checkout
+            routes fall through to the app itself (lib/playBuild.ts). */}
+        <Route path="/pricing" element={playBuild ? renderHome() : <Pricing />} />
+        <Route path="/checkout-success" element={playBuild ? renderHome() : <CheckoutSuccess />} />
         <Route path="*" element={renderHome()} />
       </Routes>
     </>
