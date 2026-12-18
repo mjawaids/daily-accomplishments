@@ -34,9 +34,9 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 ### 🔐 Authentication & Data
 - **Email/password + Google** — Supabase Auth with email/password and **Continue with Google** (OAuth). Same-email accounts are linked automatically by Supabase.
 - **Legal pages** — DailyWins has no legal pages of its own. The sign-in screen and the page footer link to the Ibexoft [Privacy Policy](https://ibexoft.com/privacy-policy/), [Terms & Conditions](https://ibexoft.com/terms-and-conditions/) and [Refund Policy](https://ibexoft.com/refund-policy/), which cover every Ibexoft product, opening in a new tab. The old `/privacy`, `/terms` and `/refund` paths 301-redirect there (`netlify.toml`).
-- **Support link** — The sign-in/sign-up screen, the Profile screen's Help section (**Contact support**) and the footer of the pricing and account deletion pages link to the [Ibexoft contact page](https://ibexoft.com/contact/), opening in a new tab. Every link to our own sites — ibexoft.com (support and the "Powered by Ibexoft" credit) and jawaid.dev (the "Developed by Jawaid" credit) — is built by `src/lib/links.ts` with `utm_source=dailywins`, `utm_medium=referral`, `utm_campaign=support|legal|credit` and `utm_content` set to where the link sits (`auth-signin`, `auth-signup`, `profile`, `timeline`, `page-footer`), and keeps the referrer (`rel="noopener"`, no `noreferrer`) so those sites' analytics can attribute the visit.
+- **Support link** — The sign-in/sign-up screen, the Profile screen's Help section (**Contact support**) the footer of the pricing page and the account deletion page link to the [Ibexoft contact page](https://ibexoft.com/contact/), opening in a new tab. Every link to our own sites — ibexoft.com (support and the "Powered by Ibexoft" credit) and jawaid.dev (the "Developed by Jawaid" credit) — is built by `src/lib/links.ts` with `utm_source=dailywins`, `utm_medium=referral`, `utm_campaign=support|legal|credit` and `utm_content` set to where the link sits (`auth-signin`, `auth-signup`, `profile`, `timeline`, `page-footer`), and keeps the referrer (`rel="noopener"`, no `noreferrer`) so those sites' analytics can attribute the visit.
 - **Google profile** — Uses your Google display name and avatar when signed in with Google.
-- **Account deletion** — Profile → Account & data → **Delete account** opens `/delete-account`, a public page that explains how to request deletion of the account and all its data (email from the sign-in address; completed within 30 days) and what Paddle keeps. Google Play requires this page for apps with sign-up. "Delete all wins" in Profile removes wins immediately.
+- **Account deletion** — Profile → Account & data → **Delete account** opens `/delete-account`, a public page styled with the app's design system that explains how to request deletion of the account and all its data (email from the sign-in address; completed within 30 days) and what Paddle keeps. Google Play requires this page for apps with sign-up. "Delete all wins" in Profile removes wins immediately.
 - **Row Level Security** — Every win is private to its owner, enforced at the database level.
 - **Real-time-ready** — Data is keyed to your user and synced through Supabase.
 
@@ -47,7 +47,7 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 ## 🏗️ Tech Stack
 
 - **React 18** + **TypeScript** + **Vite**
-- **Custom CSS design system** (`dailywins.css`) for the app UI; **Tailwind CSS** for the pricing, checkout and account deletion pages
+- **Custom CSS design system** (`dailywins.css`) for the app UI; **Tailwind CSS** for the pricing and checkout pages
 - **Supabase** — Auth (email/password + Google OAuth) and PostgreSQL with Row Level Security
 - **IndexedDB** + **Service Worker** — offline storage, caching, and background sync
 - **react-router-dom** — pricing, checkout and account deletion routes
@@ -256,7 +256,7 @@ daily-accomplishments/
 │   │   ├── InstallPrompt.tsx      # One-time PWA install nudge (Chromium)
 │   │   ├── UpdateBanner.tsx       # "A new version is ready" reload banner
 │   │   ├── OfflineIndicator.tsx   # Offline / pending-sync status pill (mounted in AppShell)
-│   │   └── PageHeader / PageFooter / ThemeToggle.tsx  # Pricing, checkout and account deletion pages
+│   │   └── PageHeader / PageFooter / ThemeToggle.tsx  # Pricing and checkout pages
 │   ├── hooks/useTheme.ts
 │   ├── lib/
 │   │   ├── supabase.ts            # Supabase client + types
