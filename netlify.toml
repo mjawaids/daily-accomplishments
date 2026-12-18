@@ -4,6 +4,26 @@
   # in Netlify, instead of shipping a site that throws on load.
   command = "node scripts/check-build-env.mjs && npm run build"
 
+# DailyWins uses the Ibexoft legal pages, which cover every Ibexoft product.
+# The old in-app paths stay alive for links in emails, Paddle and app stores.
+[[redirects]]
+  from = "/privacy"
+  to = "https://ibexoft.com/privacy-policy/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/terms"
+  to = "https://ibexoft.com/terms-and-conditions/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/refund"
+  to = "https://ibexoft.com/refund-policy/"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

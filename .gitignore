@@ -29,3 +29,8 @@ dist-ssr
 
 # npm run ui:check output
 ui-shots
+
+# Android upload key (kept out of git; CI restores it from secrets)
+*.jks
+*.keystore
+build-twa/

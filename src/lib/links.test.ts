@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { IBEXOFT_CONTACT_PATH, ibexoftUrl, jawaidUrl } from './links';
+import { IBEXOFT_CONTACT_PATH, IBEXOFT_PRIVACY_PATH, ibexoftUrl, jawaidUrl } from './links';
 
 describe('ibexoftUrl', () => {
   it('tags the contact page with UTM parameters', () => {
     expect(ibexoftUrl(IBEXOFT_CONTACT_PATH, 'support', 'auth-signin')).toBe(
       'https://ibexoft.com/contact/?utm_source=dailywins&utm_medium=referral&utm_campaign=support&utm_content=auth-signin',
+    );
+  });
+
+  it('tags the legal pages with the legal campaign', () => {
+    expect(ibexoftUrl(IBEXOFT_PRIVACY_PATH, 'legal', 'page-footer')).toBe(
+      'https://ibexoft.com/privacy-policy/?utm_source=dailywins&utm_medium=referral&utm_campaign=legal&utm_content=page-footer',
     );
   });
 

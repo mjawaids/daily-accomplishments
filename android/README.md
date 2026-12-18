@@ -1,0 +1,61 @@
+# DailyWins on Google Play (Trusted Web Activity)
+
+The Play app is a Trusted Web Activity (TWA): a small Android shell, generated
+by [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap), that opens
+https://dailywins.ibexoft.com full screen in Chrome. There is no separate
+Android codebase. Every web deploy reaches Play users at once; a new app build
+is needed only when something in this folder changes.
+
+| Item | Value |
+|---|---|
+| Package name | `com.ibexoft.dailywins` |
+| Start URL | `/?source=play` (lets the site recognise the app, see `src/lib/playBuild.ts`) |
+| Config | `android/twa-manifest.json` |
+| Build | `.github/workflows/android.yml` (Bubblewrap 1.28.1, JDK 17) |
+| Output | `app-release-bundle.aab` (upload to Play) and `app-release-signed.apk` (sideload test) |
+| Site link file | `public/.well-known/assetlinks.json` |
+
+## Building
+
+The **Android (Play)** workflow runs on pull requests and pushes to `main` that
+touch `android/**`, and on demand from the Actions tab (Run workflow). Download
+the bundle from the run's Artifacts section. `versionCode` is the workflow run
+number, so each build can be uploaded over the last.
+
+Signing uses the upload key from two repository secrets:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_UPLOAD_KEYSTORE_BASE64` | base64 of `dailywins-upload.jks` |
+| `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | the keystore password (the key uses the same one) |
+
+Without them the workflow signs with a throwaway key and names the artifact
+`...-NOT-FOR-PLAY`. Keep the `.jks` file and password backed up outside GitHub.
+If the upload key is ever lost, the Play Console can reset it (Play App Signing
+holds the real app signing key).
+
+## Removing the browser bar (Digital Asset Links)
+
+Chrome shows the app full screen only when
+`https://dailywins.ibexoft.com/.well-known/assetlinks.json` lists the SHA-256
+fingerprint of the certificate that signed the installed app. It lists two:
+
+1. The upload key (for the sideload `.apk` built by CI).
+2. The Play App Signing key. Apps installed from Play, including closed
+   testing, are re-signed by Google with this key. Copy it from Play Console >
+   the app > Test and release > App integrity > App signing > "SHA-256
+   certificate fingerprint" and add it to the array.
+
+Check the live file with Google's tester:
+`https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://dailywins.ibexoft.com&relation=delegate_permission/common.handle_all_urls`
+
+## Payments in the Play app
+
+Google Play requires Play Billing for digital purchases made in an app, but
+allows an app to be consumption-only: people use a plan bought elsewhere, and
+the app sells nothing and links to no other checkout. The Play app is
+consumption-only. When the site detects it (`isPlayBuild()`), it hides the
+Pricing link, routes `/pricing` and `/checkout-success` to the app, and ignores
+`?checkout=pro`. Do not add buy buttons, prices or links to the checkout inside
+the app without checking `isPlayBuild()`. Selling inside the Play app would
+need Google Play Billing.

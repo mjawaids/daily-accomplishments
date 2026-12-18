@@ -7,6 +7,7 @@ Actions from the `main` branch. Nothing else deploys or changes the schema.
 |---|---|---|
 | Pull request into `main` | `.github/workflows/ci.yml` | lint, tests, function typecheck, build; `supabase db push --dry-run` against production (read-only) |
 | Push to `main` | `.github/workflows/deploy.yml` | `supabase db push`, then `netlify deploy --prod` (builds with Netlify's production env vars) |
+| PR or push touching `android/**`, or run by hand | `.github/workflows/android.yml` | Builds the Google Play app (Bubblewrap TWA) as a signed `.aab` artifact; uploading it to Play is manual. See [android/README.md](android/README.md) |
 
 Each Netlify deploy's message starts with the version and commit SHA
 (`v1.4.2 <sha>: ...`), so the live version is always traceable to a commit.

@@ -6,12 +6,16 @@ import './index.css';
 import './styles/dailywins.css';
 import { initGA } from './lib/analytics';
 import { initInstall } from './lib/install';
+import { initPlayBuild } from './lib/playBuild';
 
 // Initialize Google Analytics
 initGA();
 
 // Catch beforeinstallprompt whichever screen the visitor lands on (see lib/install.ts)
 initInstall();
+
+// Recognise the Google Play app before anything renders a way to pay (see lib/playBuild.ts)
+initPlayBuild();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

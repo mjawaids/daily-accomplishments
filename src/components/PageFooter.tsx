@@ -1,8 +1,18 @@
 import { Link } from 'react-router-dom';
 import { Calendar, ExternalLink } from 'lucide-react';
-import { IBEXOFT_CONTACT_PATH, ibexoftUrl, jawaidUrl } from '../lib/links';
+import {
+  IBEXOFT_CONTACT_PATH,
+  IBEXOFT_PRIVACY_PATH,
+  IBEXOFT_REFUND_PATH,
+  IBEXOFT_TERMS_PATH,
+  ibexoftUrl,
+  jawaidUrl,
+} from '../lib/links';
+import { isPlayBuild } from '../lib/playBuild';
 
 export function PageFooter() {
+  // The Play app is consumption-only: no route to the checkout (lib/playBuild.ts).
+  const showPricing = !isPlayBuild();
   return (
     <footer className="bg-slate-800 dark:bg-slate-900 text-white mt-12">
       <div className="container mx-auto px-4 py-8">
@@ -17,14 +27,42 @@ export function PageFooter() {
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-sm">
-            <Link to="/privacy" className="text-blue-400 hover:text-blue-300 transition-colors">Privacy Policy</Link>
+            <a
+              href={ibexoftUrl(IBEXOFT_PRIVACY_PATH, 'legal', 'page-footer')}
+              target="_blank"
+              rel="noopener"
+              className="text-blue-400 hover:text-blue-300 transition-colors"
+            >
+              Privacy Policy
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
             <span className="text-slate-500">•</span>
-            <Link to="/refund" className="text-blue-400 hover:text-blue-300 transition-colors">Refund Policy</Link>
+            <a
+              href={ibexoftUrl(IBEXOFT_REFUND_PATH, 'legal', 'page-footer')}
+              target="_blank"
+              rel="noopener"
+              className="text-blue-400 hover:text-blue-300 transition-colors"
+            >
+              Refund Policy
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
             <span className="text-slate-500">•</span>
-            <Link to="/terms" className="text-blue-400 hover:text-blue-300 transition-colors">Terms & Conditions</Link>
+            <a
+              href={ibexoftUrl(IBEXOFT_TERMS_PATH, 'legal', 'page-footer')}
+              target="_blank"
+              rel="noopener"
+              className="text-blue-400 hover:text-blue-300 transition-colors"
+            >
+              Terms & Conditions
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
             <span className="text-slate-500">•</span>
-            <Link to="/pricing" className="text-blue-400 hover:text-blue-300 transition-colors">Pricing</Link>
-            <span className="text-slate-500">•</span>
+            {showPricing && (
+              <>
+                <Link to="/pricing" className="text-blue-400 hover:text-blue-300 transition-colors">Pricing</Link>
+                <span className="text-slate-500">•</span>
+              </>
+            )}
             <a
               href={ibexoftUrl(IBEXOFT_CONTACT_PATH, 'support', 'page-footer')}
               target="_blank"

@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { trackAuthEvent } from '../../lib/analytics';
-import { IBEXOFT_CONTACT_PATH, ibexoftUrl } from '../../lib/links';
+import { IBEXOFT_CONTACT_PATH, IBEXOFT_PRIVACY_PATH, IBEXOFT_TERMS_PATH, ibexoftUrl } from '../../lib/links';
 import { Icon, Logo } from './icons';
 import { DEFAULT_CATEGORIES } from '../../lib/categories';
 import { useDevice, useResolvedTheme, getStoredTheme } from './useDevice';
@@ -236,12 +236,24 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProp
             </button>
             <p style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', marginTop: 16, lineHeight: 1.6 }}>
               Secured by Supabase Auth. By continuing you agree to our{' '}
-              <a href="/terms" className="dw-inline-link">
+              <a
+                href={ibexoftUrl(IBEXOFT_TERMS_PATH, 'legal', isSignup ? 'auth-signup' : 'auth-signin')}
+                target="_blank"
+                rel="noopener"
+                className="dw-inline-link"
+              >
                 Terms
+                <span className="dw-sr-only"> (opens in a new tab)</span>
               </a>{' '}
               &amp;{' '}
-              <a href="/privacy" className="dw-inline-link">
+              <a
+                href={ibexoftUrl(IBEXOFT_PRIVACY_PATH, 'legal', isSignup ? 'auth-signup' : 'auth-signin')}
+                target="_blank"
+                rel="noopener"
+                className="dw-inline-link"
+              >
                 Privacy Policy
+                <span className="dw-sr-only"> (opens in a new tab)</span>
               </a>
               .
             </p>
