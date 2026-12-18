@@ -38,13 +38,17 @@ holds the real app signing key).
 
 Chrome shows the app full screen only when
 `https://dailywins.ibexoft.com/.well-known/assetlinks.json` lists the SHA-256
-fingerprint of the certificate that signed the installed app. It lists two:
+fingerprint of the certificate that signed the installed app. It lists three:
 
 1. The upload key (for the sideload `.apk` built by CI).
-2. The Play App Signing key. Apps installed from Play, including closed
-   testing, are re-signed by Google with this key. Copy it from Play Console >
-   the app > Test and release > App integrity > App signing > "SHA-256
-   certificate fingerprint" and add it to the array.
+2. The Play App Signing key, classical (`8A:13:45:...:1C:FA`). Apps installed
+   from Play, including closed testing, are re-signed by Google with this key.
+3. The Play App Signing key, post-quantum (`EF:3D:02:...:BA:59`). Play Console
+   shows this second fingerprint too, so it is listed as well.
+
+Both Play fingerprints come from Play Console > the app > Test and release >
+App integrity > App signing. If Google rotates the app signing key, add the new
+fingerprint to the array.
 
 Check the live file with Google's tester:
 `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://dailywins.ibexoft.com&relation=delegate_permission/common.handle_all_urls`
