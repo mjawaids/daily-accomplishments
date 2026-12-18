@@ -87,10 +87,24 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > build-twa/dailywins-upload.jks
-            echo "::add-mask::$KEYSTORE_PASSWORD"
-            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "BUBBLEWRAP_KEY_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            # Secrets pasted from a file often carry a trailing newline, and a
+            # whole credentials file may be pasted instead of the bare
+            # password. A newline in a GITHUB_ENV value breaks the step, so
+            # take the "Keystore password:" line if there is one, then strip
+            # all whitespace.
+            pass="$KEYSTORE_PASSWORD"
+            if printf '%s' "$pass" | grep -qi 'keystore password:'; then
+              pass=$(printf '%s' "$pass" | grep -i 'keystore password:' | head -n1 | sed 's/^[^:]*://')
+            fi
+            pass=$(printf '%s' "$pass" | tr -d '[:space:]')
+            echo "::add-mask::$pass"
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > build-twa/dailywins-upload.jks
+            if ! keytool -list -keystore build-twa/dailywins-upload.jks -storepass "$pass" -alias upload > /dev/null 2>&1; then
+              echo "::error::The upload keystore could not be opened with ANDROID_UPLOAD_KEYSTORE_PASSWORD (or has no 'upload' key). Check both secrets."
+              exit 1
+            fi
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$pass" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEY_PASSWORD=$pass" >> "$GITHUB_ENV"
             echo "suffix=" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::Upload key secrets are not set; signing with a throwaway key. This bundle cannot be uploaded to Play."
