@@ -13,6 +13,7 @@ import { AppShell } from './components/dw/AppShell';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import RefundPolicy from './pages/RefundPolicy';
 import TermsConditions from './pages/TermsConditions';
+import DeleteAccount from './pages/DeleteAccount';
 import Pricing from './pages/Pricing';
 import CheckoutSuccess from './pages/CheckoutSuccess';
 import { openCheckout } from './lib/paddle';
@@ -177,6 +178,7 @@ function App() {
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/refund" element={<RefundPolicy />} />
         <Route path="/terms" element={<TermsConditions />} />
+        <Route path="/delete-account" element={<DeleteAccount />} />
         {/* The Google Play app is consumption-only, so its pricing and checkout
             routes fall through to the app itself (lib/playBuild.ts). */}
         <Route path="/pricing" element={playBuild ? renderHome() : <Pricing />} />

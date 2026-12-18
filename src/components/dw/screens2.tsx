@@ -503,6 +503,16 @@ export function Profile({ device }: { device: Device }) {
           </div>
           <Icon name="chevR" size={16} style={{ color: 'var(--faint)' }} />
         </button>
+        <a className="dw-prefrow" href="/delete-account">
+          <div className="ico">
+            <Icon name="trash" size={18} />
+          </div>
+          <div className="lbl">
+            <div className="t">Delete account</div>
+            <div className="s">Remove your account and all of its data</div>
+          </div>
+          <Icon name="chevR" size={16} style={{ color: 'var(--faint)' }} />
+        </a>
         <button className="dw-prefrow danger-text" style={{ width: '100%', textAlign: 'left' }} onClick={onSignOut}>
           <div className="ico">
             <Icon name="logout" size={18} />

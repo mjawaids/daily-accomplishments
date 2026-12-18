@@ -73,7 +73,7 @@ drift to the user rather than silently picking one.
 
 ### About the check
 
-- Screens: `signin`, `signup`, `pricing`, `privacy`, `terms`, `refund`,
+- Screens: `signin`, `signup`, `pricing`, `privacy`, `terms`, `refund`, `delete-account`,
   `getapp` (sign-in with its install button showing) (signed out), and
   `timeline`, `insights`, `profile`, `add` (the add-win sheet), `search`
   (search and filters open, one category picked), `category` (the category

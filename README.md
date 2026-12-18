@@ -35,6 +35,7 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 - **Email/password + Google** — Supabase Auth with email/password and **Continue with Google** (OAuth). Same-email accounts are linked automatically by Supabase.
 - **Support link** — The sign-in/sign-up screen, the Profile screen's Help section (**Contact support**) and the footer of the pricing and policy pages link to the [Ibexoft contact page](https://ibexoft.com/contact/), opening in a new tab. Every link to our own sites — ibexoft.com (support and the "Powered by Ibexoft" credit) and jawaid.dev (the "Developed by Jawaid" credit) — is built by `src/lib/links.ts` with `utm_source=dailywins`, `utm_medium=referral`, `utm_campaign=support|credit` and `utm_content` set to where the link sits (`auth-signin`, `auth-signup`, `profile`, `timeline`, `page-footer`), and keeps the referrer (`rel="noopener"`, no `noreferrer`) so those sites' analytics can attribute the visit.
 - **Google profile** — Uses your Google display name and avatar when signed in with Google.
+- **Account deletion** — Profile → Account & data → **Delete account** opens `/delete-account`, a public page that explains how to request deletion of the account and all its data (email from the sign-in address; completed within 30 days) and what Paddle keeps. Google Play requires this page for apps with sign-up. "Delete all wins" in Profile removes wins immediately.
 - **Row Level Security** — Every win is private to its owner, enforced at the database level.
 - **Real-time-ready** — Data is keyed to your user and synced through Supabase.
 
@@ -210,7 +211,7 @@ npm run ui:check # screenshot screens (phone/desktop × light/dark) to ui-shots/
 npm run typecheck:ui-check    # typecheck the ui:check fixtures against the database types
 ```
 
-`ui:check` starts its own Vite dev server and uses Playwright's Chromium (run `npx playwright install chromium` once locally). It covers the signed-out screens (auth, with and without the install button, pricing, policies) and the signed-in ones (timeline, insights, profile, the add-win sheet, search and filters, the category editor, the reminder and install prompts, the Add to Home Screen steps, the update banner, the intro tour, and logging a win). Screens that scroll also get a `-full.png` covering the whole scroll area. Signed-in screens run against a fake Supabase inside the browser, fed by fixture scenarios in `scripts/ui-check/scenarios.mjs` (`default`, `empty`, `busy`, `error`, `offline`), so no account or secret is needed and the check never contacts a real Supabase project. It exits non-zero on serious or critical accessibility violations or on a Supabase call the fake can't answer. Options: `--only=timeline,add` limits screens, `--scenario=empty,busy` (or `all`) picks data, `--accent=forest` (or `all`) renders another brand accent, `--no-axe` skips the scan.
+`ui:check` starts its own Vite dev server and uses Playwright's Chromium (run `npx playwright install chromium` once locally). It covers the signed-out screens (auth, with and without the install button, pricing, policies, account deletion) and the signed-in ones (timeline, insights, profile, the add-win sheet, search and filters, the category editor, the reminder and install prompts, the Add to Home Screen steps, the update banner, the intro tour, and logging a win). Screens that scroll also get a `-full.png` covering the whole scroll area. Signed-in screens run against a fake Supabase inside the browser, fed by fixture scenarios in `scripts/ui-check/scenarios.mjs` (`default`, `empty`, `busy`, `error`, `offline`), so no account or secret is needed and the check never contacts a real Supabase project. It exits non-zero on serious or critical accessibility violations or on a Supabase call the fake can't answer. Options: `--only=timeline,add` limits screens, `--scenario=empty,busy` (or `all`) picks data, `--accent=forest` (or `all`) renders another brand accent, `--no-axe` skips the scan.
 
 ## 📁 Project Structure
 
@@ -269,7 +270,7 @@ daily-accomplishments/
 │   │   ├── analytics.ts           # Google Analytics helpers
 │   │   ├── links.ts               # ibexoft.com / jawaid.dev links with UTM tags
 │   │   └── paddle.ts              # Paddle checkout (optional)
-│   ├── pages/                     # Pricing, checkout success, policy routes
+│   ├── pages/                     # Pricing, checkout success, policy routes, account deletion
 │   ├── styles/dailywins.css       # Design tokens + component styles
 │   ├── App.tsx                    # Routing + auth/onboarding flow
 │   └── main.tsx                   # Entry point

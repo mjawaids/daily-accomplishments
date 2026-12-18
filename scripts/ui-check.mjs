@@ -76,6 +76,7 @@ const signedOut = [
   { name: 'privacy', path: '/privacy' },
   { name: 'terms', path: '/terms' },
   { name: 'refund', path: '/refund' },
+  { name: 'delete-account', path: '/delete-account' },
   {
     // The sign-in screen's install button, which shows once the browser offers
     // an install (a stand-in beforeinstallprompt event).
