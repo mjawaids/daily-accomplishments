@@ -3,8 +3,8 @@
    each visit came from. These links use rel="noopener" without "noreferrer":
    the sites are ours, so the referrer is kept for attribution. */
 
-/** Why the link exists: reaching support, or the "Developed by" / "Powered by" credit. */
-export type LinkCampaign = 'support' | 'credit';
+/** Why the link exists: reaching support, the legal pages, or the "Developed by" / "Powered by" credit. */
+export type LinkCampaign = 'support' | 'credit' | 'legal';
 
 /** Where in DailyWins the link sits; becomes utm_content. */
 export type LinkPlacement =
@@ -15,6 +15,13 @@ export type LinkPlacement =
   | 'page-footer';
 
 export const IBEXOFT_CONTACT_PATH = '/contact/';
+
+/* DailyWins has no legal pages of its own: the Ibexoft privacy policy, terms
+   and refund policy cover every Ibexoft product, DailyWins included. The old
+   /privacy, /terms and /refund paths redirect there (netlify.toml). */
+export const IBEXOFT_PRIVACY_PATH = '/privacy-policy/';
+export const IBEXOFT_TERMS_PATH = '/terms-and-conditions/';
+export const IBEXOFT_REFUND_PATH = '/refund-policy/';
 
 function taggedUrl(origin: string, path: string, campaign: LinkCampaign, placement: LinkPlacement): string {
   const url = new URL(path, origin);

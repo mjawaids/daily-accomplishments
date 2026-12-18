@@ -10,9 +10,6 @@ import { Onboarding } from './components/dw/Onboarding';
 import { hasOnboarded, isFreshSignup, markOnboarded } from './lib/onboarding';
 import { WinsProvider } from './components/dw/WinsProvider';
 import { AppShell } from './components/dw/AppShell';
-import PrivacyPolicy from './pages/PrivacyPolicy';
-import RefundPolicy from './pages/RefundPolicy';
-import TermsConditions from './pages/TermsConditions';
 import DeleteAccount from './pages/DeleteAccount';
 import Pricing from './pages/Pricing';
 import CheckoutSuccess from './pages/CheckoutSuccess';
@@ -175,9 +172,6 @@ function App() {
       <UpdateBanner />
       <Routes>
         <Route path="/" element={renderHome()} />
-        <Route path="/privacy" element={<PrivacyPolicy />} />
-        <Route path="/refund" element={<RefundPolicy />} />
-        <Route path="/terms" element={<TermsConditions />} />
         <Route path="/delete-account" element={<DeleteAccount />} />
         {/* The Google Play app is consumption-only, so its pricing and checkout
             routes fall through to the app itself (lib/playBuild.ts). */}

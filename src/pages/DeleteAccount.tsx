@@ -5,7 +5,8 @@ import { PageFooter } from '../components/PageFooter';
 /* Account deletion request page. Google Play requires apps that let people
    create an account to offer account deletion inside the app and at a public
    web address; the Profile screen links here and the Play Console lists this
-   URL. Keep it in step with the Privacy Policy. */
+   URL. Keep it in step with the Ibexoft Privacy Policy
+   (https://ibexoft.com/privacy-policy/), which covers DailyWins. */
 
 const SUPPORT_EMAIL = 'support@ibexoft.com';
 const MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('DailyWins account deletion request')}`;

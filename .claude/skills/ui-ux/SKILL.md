@@ -73,7 +73,7 @@ drift to the user rather than silently picking one.
 
 ### About the check
 
-- Screens: `signin`, `signup`, `pricing`, `privacy`, `terms`, `refund`, `delete-account`,
+- Screens: `signin`, `signup`, `pricing`, `delete-account`,
   `getapp` (sign-in with its install button showing) (signed out), and
   `timeline`, `insights`, `profile`, `add` (the add-win sheet), `search`
   (search and filters open, one category picked), `category` (the category
@@ -107,7 +107,7 @@ drift to the user rather than silently picking one.
   from them, not the typefaces.
 - The check reported no serious or critical issues after the September 2026
   UI/UX audit. Treat any it reports now as caused by your change. Still open
-  from that audit, deliberately: the Pricing, policy and checkout pages use a
+  from that audit, deliberately: the Pricing, account deletion and checkout pages use a
   separate Tailwind look (blue/purple, Title Case, emoji) that drifts from
   the brand, and the auth brand panel puts white text on the accent to
   accent-2 gradient. Both wait on a Claude Design pass.
