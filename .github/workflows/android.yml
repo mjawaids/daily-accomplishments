@@ -54,6 +54,11 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;$BUILD_TOOLS" "platforms;$PLATFORM" > /dev/null
+          # Bubblewrap only accepts an SDK folder with bin/ (or tools/) at its
+          # root, the layout of a bare cmdline-tools download; the runner keeps
+          # them under cmdline-tools/latest. Build tools are already installed
+          # above, so Bubblewrap never runs sdkmanager through this link.
+          [ -e "$ANDROID_HOME/bin" ] || sudo ln -s "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/bin"
 
       - name: Configure Bubblewrap
         run: |
