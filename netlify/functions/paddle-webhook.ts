@@ -50,7 +50,7 @@ export const handler: Handler = async (event) => {
   }
 
   const proPrice = hasProPrice(paddleEvent, [monthly, yearly]);
-  const supabase = createClient(supabaseUrl, serviceKey);
+  const supabase = createClient(supabaseUrl, serviceKey, { db: { schema: 'dailywins_test' } });
   for (let i = 0; i < MAX_TRIES; i++) {
     const { data, error: readError } = await supabase
       .from('profiles')

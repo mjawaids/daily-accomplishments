@@ -7,7 +7,8 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Missing Supabase environment variables');
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+// Sandbox branch: the Paddle test copy keeps its data in its own schema.
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, { db: { schema: 'dailywins_test' } });
 
 type LegacyCategory = 'work' | 'personal' | 'learning' | 'health';
 
