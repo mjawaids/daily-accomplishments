@@ -59,6 +59,10 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 // reach a real project. Vite gives process.env priority over .env files.
 process.env.VITE_SUPABASE_URL = FAKE_URL;
 process.env.VITE_SUPABASE_ANON_KEY = FAKE_ANON_KEY;
+// Pro has to be on sale for Free limits and prices to show. Paddle itself is blocked.
+process.env.VITE_PADDLE_CLIENT_TOKEN = 'test_uicheck';
+process.env.VITE_PADDLE_PRICE_PRO_MONTHLY = 'pri_uicheck_monthly';
+process.env.VITE_PADDLE_PRICE_PRO_YEARLY = 'pri_uicheck_yearly';
 
 const SIGNED_IN_READY = '.dw-app [title="Profile"]';
 /** A stand-in for Chromium's beforeinstallprompt, run in the page. */
@@ -68,6 +72,13 @@ const fireInstallPrompt = () => {
     userChoice: Promise.resolve({ outcome: 'dismissed' }),
   });
   window.dispatchEvent(e);
+};
+/** Opens the Pro sheet from the Timeline's search button; false on Pro. */
+const openProSheet = async (p) => {
+  const locked = p.locator('.dw-headact [aria-haspopup="dialog"]');
+  if (!(await locked.count())) return false;
+  await locked.click();
+  await p.waitForSelector('.dw-sheet');
 };
 const signedOut = [
   { name: 'signin', path: '/?auth=signin', ready: 'form' },
@@ -120,6 +131,35 @@ const signedIn = [
       await toggle.click();
       await p.locator('#dw-filterpanel .dw-chip.selectable').first().click();
       await p.waitForTimeout(400); // the chips' staggered reveal
+    },
+  },
+  {
+    // The Pro sheet, opened from a locked feature. Free accounts only.
+    name: 'pro',
+    path: '/',
+    ready: SIGNED_IN_READY,
+    go: openProSheet,
+  },
+  {
+    // The same in the Google Play app: no price, buy button or link.
+    name: 'pro-play',
+    path: '/?source=play',
+    ready: SIGNED_IN_READY,
+    go: async (p) => {
+      if ((await openProSheet(p)) === false) return false;
+      const text = await p.locator('.dw-app').innerText();
+      if (/\$\d|checkout|pricing/i.test(text)) throw new Error('The Google Play app shows a price or a way to buy');
+    },
+  },
+  {
+    // A Get Pro link opened by someone signed in. Paddle is blocked here, so
+    // this shows the checkout failing to open.
+    name: 'getpro',
+    path: '/?auth=signup&checkout=pro&plan=monthly',
+    ready: SIGNED_IN_READY,
+    go: async (p, _vp, { scenario }) => {
+      if (scenario !== 'free') return false;
+      await p.getByText("The checkout didn't open").waitFor({ timeout: 8000 });
     },
   },
   {

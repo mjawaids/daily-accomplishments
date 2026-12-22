@@ -60,6 +60,11 @@ allows an app to be consumption-only: people use a plan bought elsewhere, and
 the app sells nothing and links to no other checkout. The Play app is
 consumption-only. When the site detects it (`isPlayBuild()`), it hides the
 Pricing link, routes `/pricing` and `/checkout-success` to the app, and ignores
-`?checkout=pro`. Do not add buy buttons, prices or links to the checkout inside
+`?checkout=pro`. Locked features open a sheet that describes Pro with no price,
+button or link. Legal links ask ibexoft.com for `?view=app`, a version of the
+page without the site menu, support is an email link, and the credits are plain
+text, because Google also counts links to pages that lead to a checkout. A plan
+bought on the website works in the app after signing in. `npm run ui:check`
+fails if the `pro-play` screen shows a price. Do not add buy buttons, prices or links to the checkout inside
 the app without checking `isPlayBuild()`. Selling inside the Play app would
 need Google Play Billing.

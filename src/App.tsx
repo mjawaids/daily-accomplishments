@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useCallback, useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Routes, Route } from 'react-router-dom';
 import { supabase } from './lib/supabase';
 import { clearPushAliasIfStale, logoutPush } from './lib/onesignal';
@@ -13,7 +13,9 @@ import { AppShell } from './components/dw/AppShell';
 import DeleteAccount from './pages/DeleteAccount';
 import Pricing from './pages/Pricing';
 import CheckoutSuccess from './pages/CheckoutSuccess';
-import { openCheckout } from './lib/paddle';
+import { clearIntent, intentFromSearch, readIntent, saveIntent, stripCheckoutParams } from './lib/checkoutIntent';
+import { proOnSale } from './lib/plan';
+import type { BillingInterval } from './lib/plan';
 import { isPlayBuild } from './lib/playBuild';
 import type { User } from '@supabase/supabase-js';
 
@@ -28,14 +30,25 @@ type AuthMode = 'signin' | 'signup';
     long after it was requested (see clearPushAliasIfStale). */
 const isSignedOut = async () => !(await supabase.auth.getSession()).data.session;
 
+/** The plan a Get Pro link asked for, if this build can sell it. Never inside the
+    Google Play app (lib/playBuild.ts). */
+function initialIntent(): BillingInterval | null {
+  if (!proOnSale || isPlayBuild()) return null;
+  const asked = intentFromSearch(window.location.search);
+  // Kept across the Google redirect or an email confirmation link.
+  if (asked) saveIntent(asked);
+  return asked ?? readIntent();
+}
+
 function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [appState, setAppState] = useState<AppState>('auth');
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [pendingOnboarding, setPendingOnboarding] = useState(false);
-  const [shouldOpenCheckout, setShouldOpenCheckout] = useState(false);
+  const [checkoutIntent, setCheckoutIntent] = useState(initialIntent);
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     // Get initial session
@@ -79,39 +92,28 @@ function App() {
     }
   }, [location.search]);
 
-  // Preserve the Paddle "Pro" checkout flow: ?checkout=pro after auth.
-  useEffect(() => {
-    if (!user || !shouldOpenCheckout) return;
-    (async () => {
-      try {
-        const env = import.meta.env as unknown as Record<string, string | undefined>;
-        const priceId = env.VITE_PADDLE_PRICE_ID;
-        if (priceId) {
-          const options = {
-            customer: { email: user.email },
-            passthrough: JSON.stringify({ userId: user.id }),
-            success_url: `${window.location.origin}/checkout-success`,
-          } as Record<string, unknown>;
-          await openCheckout(priceId, options);
-        }
-      } catch (err) {
-        console.error('[Checkout] Error opening checkout:', err);
-      } finally {
-        setShouldOpenCheckout(false);
-      }
-    })();
-  }, [user, shouldOpenCheckout]);
-
   const handleAuthSuccess = (mode: AuthMode) => {
     setAppState('app');
     trackAuthEvent('signin');
     if (mode === 'signup' && !hasOnboarded()) {
       setPendingOnboarding(true);
     }
-    const params = new URLSearchParams(location.search);
-    // Never open the Paddle checkout inside the Google Play app (lib/playBuild.ts).
-    if (params.get('checkout') === 'pro' && !isPlayBuild()) setShouldOpenCheckout(true);
   };
+
+  // The pricing page links here within the app, after the first render.
+  useEffect(() => {
+    if (intentFromSearch(location.search)) setCheckoutIntent(initialIntent());
+  }, [location.search]);
+
+  /** The checkout was opened or declined: forget the link, so a reload doesn't
+      open it again. */
+  const finishCheckoutIntent = useCallback(() => {
+    clearIntent();
+    setCheckoutIntent(null);
+    if (intentFromSearch(window.location.search)) {
+      navigate({ pathname: '/', search: stripCheckoutParams(window.location.search) }, { replace: true });
+    }
+  }, [navigate]);
 
   const handleSignOut = async () => {
     trackAuthEvent('signout');
@@ -142,7 +144,8 @@ function App() {
 
   // Unauthenticated users go straight to the sign in / register screen.
   const renderHome = () => {
-    if (user && pendingOnboarding) {
+    // Someone who came to buy Pro goes to the checkout first, then the intro.
+    if (user && pendingOnboarding && !checkoutIntent) {
       return <Onboarding mode="first-run" onDone={finishOnboarding} />;
     }
     if (user) {
@@ -157,12 +160,14 @@ function App() {
           userName={userName}
           avatarUrl={avatarUrl}
           onSignOut={handleSignOut}
+          checkoutIntent={checkoutIntent}
+          onCheckoutIntentDone={finishCheckoutIntent}
         >
           <AppShell />
         </WinsProvider>
       );
     }
-    return <Auth onAuthSuccess={handleAuthSuccess} initialMode={authMode} />;
+    return <Auth onAuthSuccess={handleAuthSuccess} initialMode={authMode} forCheckout={!!checkoutIntent} />;
   };
 
   const playBuild = isPlayBuild();

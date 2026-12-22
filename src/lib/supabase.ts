@@ -74,6 +74,24 @@ export type Database = {
           position?: number;
         };
       };
+      /** Read-only for clients: only the Paddle webhook writes it. */
+      profiles: {
+        Row: {
+          id: string;
+          subscription_status: 'free' | 'active' | 'cancelled' | 'past_due' | null;
+          subscription_plan: 'free' | 'pro' | null;
+          paddle_customer_id: string | null;
+          paddle_transaction_id: string | null;
+          paddle_subscription_id: string | null;
+          current_period_ends_at: string | null;
+          cancel_at: string | null;
+          paddle_event_at: string | null;
+          created_at: string | null;
+          updated_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+      };
       user_settings: {
         Row: {
           user_id: string;

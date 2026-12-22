@@ -26,6 +26,9 @@ import {
 import { catColorVar, categoryColor } from '../../lib/categories';
 import { ibexoftUrl, jawaidUrl } from '../../lib/links';
 import { Empty } from './screens2';
+import { ProNudge } from './ProSheet';
+import { CreditLink } from '../OwnLinks';
+import { FREE_HISTORY_DAYS } from '../../lib/plan';
 
 /** Style carrying a chip's place in the filter row, for the staggered reveal. */
 const stagger = (i: number) => ({ '--i': i }) as React.CSSProperties;
@@ -257,6 +260,10 @@ function FilterPanel({ open, inputRef, query, setQuery, day, setDay, catIds, tog
 export function Timeline({ device }: { device: Device }) {
   const {
     entries,
+    visibleEntries,
+    locked,
+    openPro,
+    proSheet,
     loadError,
     prefs,
     visibleDays,
@@ -290,12 +297,15 @@ export function Timeline({ device }: { device: Device }) {
   const open = panelOpen || filtering;
 
   const matches = useMemo(
-    () => filterWins(entries, { query, day, categoryIds: catIds }, catById),
-    [entries, query, day, catIds, catById]
+    () => filterWins(visibleEntries, { query, day, categoryIds: catIds }, catById),
+    [visibleEntries, query, day, catIds, catById]
   );
   const groups = useMemo(() => groupByDay(matches), [matches]);
   // While filtering, show every match rather than paginating.
   const shown = filtering ? groups : groups.slice(0, visibleDays);
+
+  // Wins a Free account has but can't see: kept, and shown again with Pro.
+  const hiddenCount = entries.length - visibleEntries.length;
 
   const streak = computeStreak(entries);
   const today = isoLocal(new Date());
@@ -308,6 +318,10 @@ export function Timeline({ device }: { device: Device }) {
     setDay(null);
   };
   const openPanel = () => {
+    if (locked) {
+      openPro('search');
+      return;
+    }
     setPanelOpen(true);
     focusSearch();
   };
@@ -333,18 +347,22 @@ export function Timeline({ device }: { device: Device }) {
   // "/" opens search from anywhere on the Timeline, unless the user is typing
   // or a sheet or the intro tour is open over it (focus would jump behind it).
   const hasEntries = entries.length > 0;
-  const sheetShown = sheetOpen || !!categorySheet || tourOpen;
+  const sheetShown = sheetOpen || !!categorySheet || !!proSheet || tourOpen;
   useEffect(() => {
     if (!hasEntries || sheetShown) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
       e.preventDefault();
+      if (locked) {
+        openPro('search');
+        return;
+      }
       setPanelOpen(true);
       requestAnimationFrame(() => inputRef.current?.focus());
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [hasEntries, sheetShown]);
+  }, [hasEntries, sheetShown, locked, openPro]);
 
   const headRight = (
     <div className="dw-headact">
@@ -359,8 +377,9 @@ export function Timeline({ device }: { device: Device }) {
           <button
             className={'dw-iconbtn' + (open ? ' active' : '')}
             aria-label={open ? 'Close search and filters' : 'Search and filter'}
-            aria-expanded={open}
-            aria-controls="dw-filterpanel"
+            aria-expanded={locked ? undefined : open}
+            aria-controls={locked ? undefined : 'dw-filterpanel'}
+            aria-haspopup={locked ? 'dialog' : undefined}
             aria-keyshortcuts="/"
             onClick={open ? closePanel : openPanel}
           >
@@ -448,7 +467,7 @@ export function Timeline({ device }: { device: Device }) {
 
       {entries.length === 0 ? (
         loadError ? null : <Empty />
-      ) : groups.length === 0 ? (
+      ) : groups.length === 0 && filtering ? (
         <div className="dw-noresults">
           <Icon name={day && activeFilters === 1 ? 'calendar' : 'search'} size={28} />
           <p>
@@ -502,22 +521,32 @@ export function Timeline({ device }: { device: Device }) {
             </div>
           )}
 
+          {hiddenCount > 0 && shown.length >= groups.length && (
+            <div style={{ paddingTop: 16 }}>
+              <ProNudge
+                feature="history"
+                title={hiddenCount === 1 ? '1 older win is saved' : `${hiddenCount} older wins are saved`}
+                body={`Free shows the last ${FREE_HISTORY_DAYS} days. Pro shows your full history.`}
+              />
+            </div>
+          )}
+
           {!filtering && shown.length >= groups.length && groups.length > 3 && (
             <div className="dw-credit">
-              {`That's all ${entries.length} wins. `}
-              <br />
+              {hiddenCount === 0 && (
+                <>
+                  {`That's all ${entries.length} wins. `}
+                  <br />
+                </>
+              )}
               <span className="dw-credit-part">
                 Developed<span aria-hidden="true"> with ❤️</span> by{' '}
-                <a href={jawaidUrl('timeline')} target="_blank" rel="noopener">
-                  Jawaid
-                </a>
+                <CreditLink href={jawaidUrl('timeline')}>Jawaid</CreditLink>
               </span>{' '}
               ·{' '}
               <span className="dw-credit-part">
                 Powered<span aria-hidden="true"> 🚀</span> by{' '}
-                <a href={ibexoftUrl('/', 'credit', 'timeline')} target="_blank" rel="noopener">
-                  Ibexoft
-                </a>
+                <CreditLink href={ibexoftUrl('/', 'credit', 'timeline')}>Ibexoft</CreditLink>
               </span>
             </div>
           )}
@@ -529,7 +558,7 @@ export function Timeline({ device }: { device: Device }) {
 
 // ============================================ INSIGHTS
 export function Insights({ device }: { device: Device }) {
-  const { entries, loadError, setScreen, categories, jumpToDay, openAdd } = useDW();
+  const { entries, locked, loadError, setScreen, categories, jumpToDay, openAdd } = useDW();
   const streak = computeStreak(entries);
   const thisWeek = entriesThisWeek(entries);
   const total = entries.length;
@@ -649,97 +678,107 @@ export function Insights({ device }: { device: Device }) {
         </ul>
       </div>
 
-      <div className="dw-stat" style={{ marginBottom: 16 }}>
-        <h2 className="dw-section-label">Category mix</h2>
-        <div className="dw-mix">
-          {mix.map((m) => (
-            <div key={m.category.id} className="m">
-              <CatGlyph cat={m.category} size={22} />
-              <span
-                style={{
-                  fontSize: 13.5,
-                  fontWeight: 600,
-                  width: device === 'desktop' ? 90 : 74,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-                title={m.category.name}
-              >
-                {m.category.name}
-              </span>
-              <div className="track">
-                <div
-                  className="fill"
-                  style={{ width: mounted ? m.pct + '%' : '0%', background: categoryColor(m.category) }}
-                />
-              </div>
-              <span className="pct">{m.pct}%</span>
+      {locked ? (
+        <ProNudge
+          feature="insights"
+          title="See the patterns in your wins"
+          body="Pro adds your category mix, 12 weeks of activity and your top theme."
+        />
+      ) : (
+        <>
+          <div className="dw-stat" style={{ marginBottom: 16 }}>
+            <h2 className="dw-section-label">Category mix</h2>
+            <div className="dw-mix">
+              {mix.map((m) => (
+                <div key={m.category.id} className="m">
+                  <CatGlyph cat={m.category} size={22} />
+                  <span
+                    style={{
+                      fontSize: 13.5,
+                      fontWeight: 600,
+                      width: device === 'desktop' ? 90 : 74,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                    title={m.category.name}
+                  >
+                    {m.category.name}
+                  </span>
+                  <div className="track">
+                    <div
+                      className="fill"
+                      style={{ width: mounted ? m.pct + '%' : '0%', background: categoryColor(m.category) }}
+                    />
+                  </div>
+                  <span className="pct">{m.pct}%</span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      <div className="dw-stat" style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 11 }}>
-          <h2 className="dw-section-label" style={{ margin: 0 }} id="dw-heat-label">
-            Activity — last 12 weeks
-          </h2>
-          <span style={{ fontSize: 12, color: 'var(--muted)' }} aria-hidden="true">
-            less → more
-          </span>
-        </div>
-        {/* One tab stop; arrow keys move between days (columns are weeks). */}
-        <div
-          role="group"
-          aria-labelledby="dw-heat-label"
-          aria-describedby="dw-heat-hint"
-          onKeyDown={onHeatKey}
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(12, 1fr)',
-            gap: 4,
-            gridAutoFlow: 'column',
-            gridTemplateRows: 'repeat(7,1fr)',
-          }}
-        >
-          <span id="dw-heat-hint" className="dw-sr-only">
-            Use the arrow keys to move between days. Press Enter to see that day's wins.
-          </span>
-          {cells.map((c, i) => (
-            <button
-              key={c.k}
-              ref={(el) => {
-                heatRefs.current[i] = el;
-              }}
-              className="dw-heatcell"
-              tabIndex={i === heatFocus ? 0 : -1}
-              title={`${c.c} on ${c.k}`}
-              aria-label={`${c.c} ${c.c === 1 ? 'win' : 'wins'} on ${dayLabel(dayKeyTs(c.k))}`}
-              onFocus={() => setHeatFocus(i)}
-              onClick={() => jumpToDay(c.k)}
+          <div className="dw-stat" style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 11 }}>
+              <h2 className="dw-section-label" style={{ margin: 0 }} id="dw-heat-label">
+                Activity — last 12 weeks
+              </h2>
+              <span style={{ fontSize: 12, color: 'var(--muted)' }} aria-hidden="true">
+                less → more
+              </span>
+            </div>
+            {/* One tab stop; arrow keys move between days (columns are weeks). */}
+            <div
+              role="group"
+              aria-labelledby="dw-heat-label"
+              aria-describedby="dw-heat-hint"
+              onKeyDown={onHeatKey}
               style={{
-                aspectRatio: '1',
-                borderRadius: 4,
-                background: mounted ? heatColor(c.c) : 'var(--surface-2)',
-                transition: `background .5s ${(i % 12) * 20}ms`,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(12, 1fr)',
+                gap: 4,
+                gridAutoFlow: 'column',
+                gridTemplateRows: 'repeat(7,1fr)',
               }}
-            />
-          ))}
-        </div>
-      </div>
+            >
+              <span id="dw-heat-hint" className="dw-sr-only">
+                Use the arrow keys to move between days. Press Enter to see that day's wins.
+              </span>
+              {cells.map((c, i) => (
+                <button
+                  key={c.k}
+                  ref={(el) => {
+                    heatRefs.current[i] = el;
+                  }}
+                  className="dw-heatcell"
+                  tabIndex={i === heatFocus ? 0 : -1}
+                  title={`${c.c} on ${c.k}`}
+                  aria-label={`${c.c} ${c.c === 1 ? 'win' : 'wins'} on ${dayLabel(dayKeyTs(c.k))}`}
+                  onFocus={() => setHeatFocus(i)}
+                  onClick={() => jumpToDay(c.k)}
+                  style={{
+                    aspectRatio: '1',
+                    borderRadius: 4,
+                    background: mounted ? heatColor(c.c) : 'var(--surface-2)',
+                    transition: `background .5s ${(i % 12) * 20}ms`,
+                  }}
+                />
+              ))}
+            </div>
+          </div>
 
-      {/* with no wins yet, the nudge at the top already says what to do */}
-      {mix[0] && mix[0].count > 0 && (
-        <div className="dw-nudge">
-          <div className="ico">
-            <Icon name="spark" size={20} />
-          </div>
-          <div style={{ flex: 1 }}>
-            <div className="t">{`${mix[0].category.name} is your top theme`}</div>
-            <div className="s">{`${mix[0].pct}% of your wins. A balanced week mixes work with health & personal.`}</div>
-          </div>
-        </div>
+          {/* with no wins yet, the nudge at the top already says what to do */}
+          {mix[0] && mix[0].count > 0 && (
+            <div className="dw-nudge">
+              <div className="ico">
+                <Icon name="spark" size={20} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div className="t">{`${mix[0].category.name} is your top theme`}</div>
+                <div className="s">{`${mix[0].pct}% of your wins. A balanced week mixes work with health & personal.`}</div>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

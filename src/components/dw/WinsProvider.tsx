@@ -3,13 +3,14 @@
 import React, {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { offlineManager } from '../../lib/offline';
-import { trackAccomplishmentEvent, trackConnectivityEvent } from '../../lib/analytics';
+import { trackAccomplishmentEvent, trackConnectivityEvent, trackEvent } from '../../lib/analytics';
 import { stripTourParam, wantsTour } from '../../lib/onboarding';
 import { toWin } from '../../lib/winsData';
 import type { Win } from '../../lib/winsData';
@@ -47,6 +48,9 @@ import {
   resubscribeIfPermitted,
 } from '../../lib/onesignal';
 import type { PushState } from '../../lib/onesignal';
+import { fetchPlan, freeHistoryStart, loadPlan, proOnSale, withinFreeHistory } from '../../lib/plan';
+import { clearIntent } from '../../lib/checkoutIntent';
+import type { BillingInterval, PlanInfo, ProFeature } from '../../lib/plan';
 import { Icon } from './icons';
 import { WinsContext, useDW } from './useDW';
 import type { IconName } from './icons';
@@ -69,6 +73,10 @@ export interface Prefs {
 /** Which category the editor sheet is open on, if any. */
 export type CategorySheetState = { mode: 'add' } | { mode: 'edit'; id: string } | null;
 
+/** The Pro sheet: which feature led to it, and the plan to open the checkout
+    with straight away when a Get Pro link already chose one. */
+export type ProSheetState = { feature: ProFeature; checkout?: BillingInterval } | null;
+
 interface ToastState {
   msg: string;
   icon?: IconName;
@@ -88,7 +96,22 @@ export interface WinsContextValue {
   /** True while pending changes are being sent. */
   syncing: boolean;
   syncNow: () => Promise<void>;
+  userId: string;
+  /** Every win, including ones a Free account can't open. Use it for counts and
+      streaks; list wins from `visibleEntries`. */
   entries: Win[];
+  /** The wins this plan shows: all of them, or the last 30 days on Free. */
+  visibleEntries: Win[];
+  /** Null when the plan couldn't be read and was never seen on this device. */
+  plan: PlanInfo | null;
+  /** True when Free limits apply (see lib/plan.ts). */
+  locked: boolean;
+  proSheet: ProSheetState;
+  openPro: (feature: ProFeature) => void;
+  closePro: () => void;
+  /** Reads the plan from the server, not this device's copy; throws when it
+      can't be reached. */
+  refreshPlan: () => Promise<PlanInfo>;
   screen: Screen;
   setScreen: (s: Screen) => void;
   editing: Win | null;
@@ -174,11 +197,28 @@ interface WinsProviderProps {
   userName?: string;
   avatarUrl?: string;
   onSignOut: () => void;
+  /** Opens the checkout for this plan once the app has loaded (a Get Pro link). */
+  checkoutIntent?: BillingInterval | null;
+  onCheckoutIntentDone?: () => void;
   children: React.ReactNode;
 }
 
-export function WinsProvider({ userId, userEmail, userName, avatarUrl, onSignOut, children }: WinsProviderProps) {
-  const [loading, setLoading] = useState(true);
+export function WinsProvider({
+  userId,
+  userEmail,
+  userName,
+  avatarUrl,
+  onSignOut,
+  checkoutIntent = null,
+  onCheckoutIntentDone,
+  children,
+}: WinsProviderProps) {
+  const [entriesLoading, setLoading] = useState(true);
+  const [planLoading, setPlanLoading] = useState(true);
+  // Both, so a Free account's hidden wins never flash up before the plan is known.
+  const loading = entriesLoading || planLoading;
+  const [plan, setPlan] = useState<PlanInfo | null>(null);
+  const [proSheet, setProSheet] = useState<ProSheetState>(null);
   const [loadError, setLoadError] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -259,7 +299,74 @@ export function WinsProvider({ userId, userEmail, userName, avatarUrl, onSignOut
     setSheetOpen(false);
     setEditing(null);
     setCategorySheet(null);
+    setProSheet(null);
   }, []);
+
+  // ---- plan ----------------------------------------------------------------
+  const locked = proOnSale && plan?.plan === 'free';
+  const visibleEntries = useMemo(() => (locked ? withinFreeHistory(entries) : entries), [locked, entries]);
+
+  // Read again whenever the app comes back to the front, so a purchase or
+  // cancellation made elsewhere shows without a reload.
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      const next = await loadPlan(userId);
+      if (cancelled) return;
+      setPlan(next);
+      setPlanLoading(false);
+    };
+    void load();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [userId]);
+
+  const openPro = useCallback((feature: ProFeature) => {
+    setSheetOpen(false);
+    setCategorySheet(null);
+    setProSheet({ feature });
+    trackEvent('paywall_view', 'Pro', feature);
+  }, []);
+  const closePro = useCallback(() => {
+    setProSheet(null);
+    onCheckoutIntentDone?.();
+  }, [onCheckoutIntentDone]);
+
+  const refreshPlan = useCallback(async () => {
+    const next = await fetchPlan(userId);
+    setPlan(next);
+    return next;
+  }, [userId]);
+
+  // A Get Pro link. Only a known Free plan goes on to the checkout: someone who
+  // already has Pro must not be sold a second subscription.
+  // Once per link: the plan is read again whenever the app comes to the front.
+  const intentHandled = useRef(false);
+  useEffect(() => {
+    if (!checkoutIntent) {
+      intentHandled.current = false;
+      return;
+    }
+    if (planLoading || intentHandled.current) return;
+    intentHandled.current = true;
+    clearIntent(); // from here a reload must not open the checkout again
+    if (plan?.plan === 'free') {
+      setProSheet({ feature: 'history', checkout: checkoutIntent });
+      return;
+    }
+    showToast(
+      plan ? 'You already have Pro' : "Couldn't check your plan. Please try again when you're online.",
+      plan ? 'star' : 'alert',
+      plan ? 'info' : 'error'
+    );
+    onCheckoutIntentDone?.();
+  }, [checkoutIntent, planLoading, plan, onCheckoutIntentDone, showToast]);
 
   const openTour = useCallback(() => {
     setSheetOpen(false);
@@ -559,10 +666,11 @@ export function WinsProvider({ userId, userEmail, userName, avatarUrl, onSignOut
       // A queued win comes back as the pending row, marked synced: false.
       const synced = (saved as { synced?: boolean }).synced !== false;
       if (synced) setCelebrate((c) => c + 1);
-      confirmWrite(synced, 'Win logged — nice work!', 'check');
+      const hidden = locked && toWin(saved).ts < freeHistoryStart();
+      confirmWrite(synced, hidden ? 'Win logged. It shows in your full history with Pro.' : 'Win logged — nice work!', 'check');
       trackAccomplishmentEvent('add', analyticsLabel(resolveCategory(categories, categoryId)));
     },
-    [confirmWrite, showToast, categories]
+    [confirmWrite, showToast, categories, locked]
   );
 
   const updateWin = useCallback(
@@ -639,6 +747,10 @@ export function WinsProvider({ userId, userEmail, userName, avatarUrl, onSignOut
 
   const addCategory = useCallback(
     async (input: CategoryInput) => {
+      if (locked) {
+        openPro('categories');
+        return false;
+      }
       if (!canManageCategories()) return false;
       if (categories.length >= MAX_CATEGORIES) {
         showToast(`You can have up to ${MAX_CATEGORIES} categories`, 'flag');
@@ -654,7 +766,7 @@ export function WinsProvider({ userId, userEmail, userName, avatarUrl, onSignOut
       showToast('Category added', 'check');
       return true;
     },
-    [canManageCategories, categories, setCategories, showToast, userId]
+    [canManageCategories, categories, setCategories, showToast, userId, locked, openPro]
   );
 
   const editCategory = useCallback(
@@ -699,7 +811,15 @@ export function WinsProvider({ userId, userEmail, userName, avatarUrl, onSignOut
     pendingCount,
     syncing,
     syncNow,
+    userId,
     entries,
+    visibleEntries,
+    plan,
+    locked,
+    proSheet,
+    openPro,
+    closePro,
+    refreshPlan,
     screen,
     setScreen,
     editing,

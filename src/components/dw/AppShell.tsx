@@ -15,6 +15,7 @@ import { Profile } from './screens2';
 import { InstallPrompt } from '../InstallPrompt';
 import { PushPrompt } from './PushPrompt';
 import { CategorySheet } from './CategorySheet';
+import { ProSheet } from './ProSheet';
 import { Onboarding } from './Onboarding';
 import { useInstallAction } from './useInstallAction';
 
@@ -122,7 +123,7 @@ const SCREENS: Record<'timeline' | 'insights' | 'profile', (p: { device: Device 
 };
 
 export function AppShell() {
-  const { screen, loading, prefs, tourOpen, closeTour } = useDW();
+  const { screen, loading, prefs, tourOpen, closeTour, proSheet } = useDW();
   const device = useDevice();
   const theme = useResolvedTheme(prefs.theme);
   const Screen = SCREENS[screen] || Timeline;
@@ -154,6 +155,7 @@ export function AppShell() {
       <OfflineIndicator />
       <AddEditLayer />
       <CategorySheet />
+      {!loading && proSheet && <ProSheet />}
       <Toast />
       <Confetti />
       <InstallPrompt />

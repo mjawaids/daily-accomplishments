@@ -3,6 +3,10 @@
    each visit came from. These links use rel="noopener" without "noreferrer":
    the sites are ours, so the referrer is kept for attribution. */
 
+import { isPlayBuild } from './playBuild';
+
+export const SUPPORT_EMAIL = 'support@ibexoft.com';
+
 /** Why the link exists: reaching support, the legal pages, or the "Developed by" / "Powered by" credit. */
 export type LinkCampaign = 'support' | 'credit' | 'legal';
 
@@ -35,6 +39,15 @@ function taggedUrl(origin: string, path: string, campaign: LinkCampaign, placeme
 
 export function ibexoftUrl(path: string, campaign: LinkCampaign, placement: LinkPlacement): string {
   return taggedUrl('https://ibexoft.com', path, campaign, placement);
+}
+
+/** A legal page. In the Google Play app, ?view=app asks ibexoft.com for the
+    policy text alone: its site menu leads to pages with a checkout, which
+    Google Play doesn't allow (lib/playBuild.ts). */
+export function legalUrl(path: string, placement: LinkPlacement): string {
+  const url = new URL(ibexoftUrl(path, 'legal', placement));
+  if (isPlayBuild()) url.searchParams.set('view', 'app');
+  return url.toString();
 }
 
 export function jawaidUrl(placement: LinkPlacement): string {

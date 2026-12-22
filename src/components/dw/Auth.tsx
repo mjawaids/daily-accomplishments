@@ -4,7 +4,8 @@
 import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { trackAuthEvent } from '../../lib/analytics';
-import { IBEXOFT_CONTACT_PATH, IBEXOFT_PRIVACY_PATH, IBEXOFT_TERMS_PATH, ibexoftUrl } from '../../lib/links';
+import { IBEXOFT_PRIVACY_PATH, IBEXOFT_TERMS_PATH, legalUrl } from '../../lib/links';
+import { SupportLink } from '../OwnLinks';
 import { Icon, Logo } from './icons';
 import { DEFAULT_CATEGORIES } from '../../lib/categories';
 import { useDevice, useResolvedTheme, getStoredTheme } from './useDevice';
@@ -16,6 +17,8 @@ interface AuthProps {
   onAuthSuccess: (mode: Mode) => void;
   onBack?: () => void;
   initialMode?: Mode;
+  /** Set when a Get Pro link brought them here: the checkout opens next. */
+  forCheckout?: boolean;
 }
 
 // small multicolor Google glyph
@@ -30,7 +33,7 @@ function GoogleG() {
   );
 }
 
-export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProps) {
+export function Auth({ onAuthSuccess, onBack, initialMode = 'signin', forCheckout }: AuthProps) {
   const device = useDevice();
   const install = useInstallAction();
   const theme = useResolvedTheme(getStoredTheme());
@@ -134,7 +137,13 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProp
               {isSignup ? 'Create your account' : 'Welcome back'}
             </h1>
             <p style={{ color: 'var(--muted)', fontSize: 14, marginBottom: 22 }}>
-              {isSignup ? 'Start your streak today — it’s free.' : 'Pick up where you left off.'}
+              {forCheckout
+                ? isSignup
+                  ? 'Create an account to continue to the Pro checkout.'
+                  : 'Sign in to continue to the Pro checkout.'
+                : isSignup
+                  ? 'Start your streak today — it’s free.'
+                  : 'Pick up where you left off.'}
             </p>
             <div className="dw-segment" role="group" aria-label="Sign in or sign up">
               <button
@@ -237,7 +246,7 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProp
             <p style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', marginTop: 16, lineHeight: 1.6 }}>
               Secured by Supabase Auth. By continuing you agree to our{' '}
               <a
-                href={ibexoftUrl(IBEXOFT_TERMS_PATH, 'legal', isSignup ? 'auth-signup' : 'auth-signin')}
+                href={legalUrl(IBEXOFT_TERMS_PATH, isSignup ? 'auth-signup' : 'auth-signin')}
                 target="_blank"
                 rel="noopener"
                 className="dw-inline-link"
@@ -247,7 +256,7 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProp
               </a>{' '}
               &amp;{' '}
               <a
-                href={ibexoftUrl(IBEXOFT_PRIVACY_PATH, 'legal', isSignup ? 'auth-signup' : 'auth-signin')}
+                href={legalUrl(IBEXOFT_PRIVACY_PATH, isSignup ? 'auth-signup' : 'auth-signin')}
                 target="_blank"
                 rel="noopener"
                 className="dw-inline-link"
@@ -259,15 +268,9 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProp
             </p>
             <p style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', marginTop: 8, lineHeight: 1.6 }}>
               Need help?{' '}
-              <a
-                href={ibexoftUrl(IBEXOFT_CONTACT_PATH, 'support', isSignup ? 'auth-signup' : 'auth-signin')}
-                target="_blank"
-                rel="noopener"
-                className="dw-inline-link"
-              >
+              <SupportLink placement={isSignup ? 'auth-signup' : 'auth-signin'} className="dw-inline-link">
                 Contact support
-                <span className="dw-sr-only"> (opens in a new tab)</span>
-              </a>
+              </SupportLink>
             </p>
             {install.available && (
               <div className="dw-getapp">

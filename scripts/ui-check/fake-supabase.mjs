@@ -83,6 +83,7 @@ export async function installFakeSupabase(context, scenario, report) {
     accomplishments: structuredClone(scenario.accomplishments),
     categories: structuredClone(scenario.categories),
     user_settings: [structuredClone(scenario.settings)],
+    profiles: scenario.profile ? [structuredClone(scenario.profile)] : [],
   };
 
   await context.addInitScript(

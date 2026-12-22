@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom';
 import { Calendar, ExternalLink } from 'lucide-react';
 import {
-  IBEXOFT_CONTACT_PATH,
   IBEXOFT_PRIVACY_PATH,
   IBEXOFT_REFUND_PATH,
   IBEXOFT_TERMS_PATH,
   ibexoftUrl,
   jawaidUrl,
+  legalUrl,
 } from '../lib/links';
+import { CreditLink, SupportLink } from './OwnLinks';
 import { isPlayBuild } from '../lib/playBuild';
 
 export function PageFooter() {
@@ -28,7 +29,7 @@ export function PageFooter() {
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-sm">
             <a
-              href={ibexoftUrl(IBEXOFT_PRIVACY_PATH, 'legal', 'page-footer')}
+              href={legalUrl(IBEXOFT_PRIVACY_PATH, 'page-footer')}
               target="_blank"
               rel="noopener"
               className="text-blue-400 hover:text-blue-300 transition-colors"
@@ -38,7 +39,7 @@ export function PageFooter() {
             </a>
             <span className="text-slate-500">•</span>
             <a
-              href={ibexoftUrl(IBEXOFT_REFUND_PATH, 'legal', 'page-footer')}
+              href={legalUrl(IBEXOFT_REFUND_PATH, 'page-footer')}
               target="_blank"
               rel="noopener"
               className="text-blue-400 hover:text-blue-300 transition-colors"
@@ -48,7 +49,7 @@ export function PageFooter() {
             </a>
             <span className="text-slate-500">•</span>
             <a
-              href={ibexoftUrl(IBEXOFT_TERMS_PATH, 'legal', 'page-footer')}
+              href={legalUrl(IBEXOFT_TERMS_PATH, 'page-footer')}
               target="_blank"
               rel="noopener"
               className="text-blue-400 hover:text-blue-300 transition-colors"
@@ -63,39 +64,29 @@ export function PageFooter() {
                 <span className="text-slate-500">•</span>
               </>
             )}
-            <a
-              href={ibexoftUrl(IBEXOFT_CONTACT_PATH, 'support', 'page-footer')}
-              target="_blank"
-              rel="noopener"
-              className="text-blue-400 hover:text-blue-300 transition-colors"
-            >
+            <SupportLink placement="page-footer" className="text-blue-400 hover:text-blue-300 transition-colors">
               Contact
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
+            </SupportLink>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-8">
             <div className="text-slate-300 text-sm">
               Developed with ❤️ by{' '}
-              <a
+              <CreditLink
                 href={jawaidUrl('page-footer')}
-                target="_blank"
-                rel="noopener"
                 className="text-blue-400 hover:text-blue-300 font-medium transition-colors"
               >
                 Jawaid
-              </a>
+              </CreditLink>
             </div>
             
-            <a
+            <CreditLink
               href={ibexoftUrl('/', 'credit', 'page-footer')}
-              target="_blank"
-              rel="noopener"
               className="inline-flex items-center space-x-2 px-3 py-1.5 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-full text-xs font-medium hover:from-purple-700 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-105"
             >
               <span>Powered by Ibexoft</span>
               <ExternalLink className="w-3 h-3" />
-            </a>
+            </CreditLink>
           </div>
 
           <div className="text-slate-400 text-xs text-center">

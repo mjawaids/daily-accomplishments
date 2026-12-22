@@ -1,211 +1,78 @@
-import { Handler } from '@netlify/functions';
-import crypto from 'crypto';
+/* Paddle webhook: keeps `profiles` in step with each DailyWins Pro
+   subscription. Subscribe it to the subscription.* events (WEBHOOK_SETUP.md).
+
+   A non-2xx answer makes Paddle retry, so only problems a retry can fix (or
+   that need someone to look) return one. */
+
+import type { Handler } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
+import { profileUpdate, shouldApply, verifySignature } from '../lib/paddle';
+import type { PaddleEvent, StoredProfile } from '../lib/paddle';
 
-// Initialize Supabase with service role key (server-side only)
-const supabaseUrl = process.env.VITE_SUPABASE_URL;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const reply = (statusCode: number, body: Record<string, unknown>) => ({ statusCode, body: JSON.stringify(body) });
 
-if (!supabaseUrl || !supabaseServiceKey) {
-  console.error('Missing Supabase environment variables');
-}
+export const handler: Handler = async (event) => {
+  if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
 
-const supabase = createClient(supabaseUrl || '', supabaseServiceKey || '');
-
-// Paddle webhook secret from environment
-const paddleWebhookSecret = process.env.PADDLE_WEBHOOK_SECRET;
-
-// Verify Paddle webhook signature
-function verifyPaddleSignature(
-  body: string,
-  signature: string | undefined
-): boolean {
-  if (!paddleWebhookSecret || !signature) {
-    console.error('Missing webhook secret or signature');
-    return false;
+  const secret = process.env.PADDLE_WEBHOOK_SECRET;
+  const supabaseUrl = process.env.VITE_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const monthly = process.env.VITE_PADDLE_PRICE_PRO_MONTHLY;
+  const yearly = process.env.VITE_PADDLE_PRICE_PRO_YEARLY;
+  if (!secret || !supabaseUrl || !serviceKey || !monthly || !yearly) {
+    console.error('[paddle-webhook] missing required environment variables');
+    return reply(500, { error: 'Missing environment configuration' });
   }
 
-  const hash = crypto
-    .createHmac('sha256', paddleWebhookSecret)
-    .update(body)
-    .digest('hex');
-
-  return hash === signature;
-}
-
-interface PaddleEventData {
-  id: string;
-  type: string;
-  data: {
-    id?: string;
-    status?: string;
-    customer_id?: string;
-    items?: Array<{
-      price: {
-        id: string;
-      };
-    }>;
-    custom_data?: {
-      userId?: string;
-    };
-    passthrough?: string;
-  };
-}
-
-const handler: Handler = async (event) => {
-  // Only accept POST requests
-  if (event.httpMethod !== 'POST') {
-    return {
-      statusCode: 405,
-      body: JSON.stringify({ error: 'Method not allowed' }),
-    };
+  const rawBody = event.isBase64Encoded
+    ? Buffer.from(event.body || '', 'base64').toString('utf8')
+    : event.body || '';
+  if (!verifySignature(rawBody, event.headers['paddle-signature'], secret)) {
+    console.error('[paddle-webhook] invalid signature');
+    return reply(401, { error: 'Invalid signature' });
   }
 
+  let paddleEvent: PaddleEvent;
   try {
-    const signature = event.headers['paddle-signature'];
-    const body = event.body || '';
-
-    // Verify webhook signature
-    if (!verifyPaddleSignature(body, signature)) {
-      console.error('Invalid Paddle webhook signature');
-      return {
-        statusCode: 401,
-        body: JSON.stringify({ error: 'Invalid signature' }),
-      };
-    }
-
-    const paddleEvent: PaddleEventData = JSON.parse(body);
-
-    console.log(`[Paddle Webhook] Received event: ${paddleEvent.type} (${paddleEvent.id})`);
-
-    // Handle transaction.completed event for paid subscriptions
-    if (paddleEvent.type === 'transaction.completed') {
-      const transaction = paddleEvent.data;
-      const status = transaction.status;
-
-      // Only process completed, paid transactions
-      if (status !== 'completed') {
-        console.log(`[Paddle Webhook] Skipping transaction with status: ${status}`);
-        return {
-          statusCode: 200,
-          body: JSON.stringify({ processed: false, reason: 'Not completed' }),
-        };
-      }
-
-      // Extract user ID from passthrough
-      let userId: string | null = null;
-
-      if (transaction.passthrough) {
-        try {
-          const parsed = JSON.parse(transaction.passthrough);
-          userId = parsed.userId;
-        } catch (e) {
-          console.warn('Could not parse passthrough:', e);
-        }
-      }
-
-      // Fallback: check custom_data
-      if (!userId && transaction.custom_data?.userId) {
-        userId = transaction.custom_data.userId;
-      }
-
-      if (!userId) {
-        console.error('[Paddle Webhook] No userId found in transaction');
-        return {
-          statusCode: 400,
-          body: JSON.stringify({ error: 'No userId in passthrough' }),
-        };
-      }
-
-      // Update user's subscription status in Supabase profiles table
-      const { error: upsertError } = await supabase.from('profiles').upsert(
-        {
-          id: userId,
-          subscription_status: 'active',
-          subscription_plan: 'pro',
-          paddle_customer_id: transaction.customer_id,
-          paddle_transaction_id: transaction.id,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'id' }
-      );
-
-      if (upsertError) {
-        console.error('[Paddle Webhook] Error updating profiles:', upsertError);
-        return {
-          statusCode: 500,
-          body: JSON.stringify({ error: 'Failed to update subscription' }),
-        };
-      }
-
-      console.log(`[Paddle Webhook] Successfully marked user ${userId} as Pro subscriber`);
-      return {
-        statusCode: 200,
-        body: JSON.stringify({
-          processed: true,
-          userId,
-          message: 'Subscription activated',
-        }),
-      };
-    }
-
-    // Handle transaction.cancelled for subscription cancellation
-    if (paddleEvent.type === 'transaction.cancelled') {
-      const transaction = paddleEvent.data;
-      let userId: string | null = null;
-
-      if (transaction.passthrough) {
-        try {
-          const parsed = JSON.parse(transaction.passthrough);
-          userId = parsed.userId;
-        } catch (e) {
-          console.warn('Could not parse passthrough:', e);
-        }
-      }
-
-      if (!userId && transaction.custom_data?.userId) {
-        userId = transaction.custom_data.userId;
-      }
-
-      if (userId) {
-        const { error: updateError } = await supabase
-          .from('profiles')
-          .update({
-            subscription_status: 'cancelled',
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', userId);
-
-        if (updateError) {
-          console.error('[Paddle Webhook] Error updating cancellation:', updateError);
-          return {
-            statusCode: 500,
-            body: JSON.stringify({ error: 'Failed to update cancellation' }),
-          };
-        }
-
-        console.log(`[Paddle Webhook] Marked user ${userId} subscription as cancelled`);
-      }
-
-      return {
-        statusCode: 200,
-        body: JSON.stringify({ processed: true, type: 'cancellation' }),
-      };
-    }
-
-    // Log other event types
-    console.log(`[Paddle Webhook] Ignoring event type: ${paddleEvent.type}`);
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ processed: false, reason: 'Event type not handled' }),
-    };
-  } catch (error) {
-    console.error('[Paddle Webhook] Error processing webhook:', error);
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ error: 'Internal server error' }),
-    };
+    paddleEvent = JSON.parse(rawBody);
+  } catch {
+    return reply(400, { error: 'Invalid JSON' });
   }
-};
 
-export { handler };
+  const label = `${paddleEvent.event_type} (${paddleEvent.event_id})`;
+  const next = profileUpdate(paddleEvent, [monthly, yearly]);
+  if ('skip' in next) {
+    console.log(`[paddle-webhook] skipped ${label}: ${next.skip}`);
+    return reply(200, { processed: false, reason: next.skip });
+  }
+
+  const supabase = createClient(supabaseUrl, serviceKey);
+  const { data: stored, error: readError } = await supabase
+    .from('profiles')
+    .select('subscription_status, paddle_subscription_id, paddle_event_at')
+    .eq('id', next.id)
+    .maybeSingle();
+  if (readError) {
+    console.error(`[paddle-webhook] could not read profile for ${label}:`, readError);
+    return reply(500, { error: 'Failed to read profile' });
+  }
+  if (!shouldApply(stored as StoredProfile | null, next)) {
+    console.log(`[paddle-webhook] skipped ${label}: superseded`);
+    return reply(200, { processed: false, reason: 'superseded' });
+  }
+
+  // Upsert: accounts older than the signup trigger have no row yet.
+  const { error: writeError } = await supabase.from('profiles').upsert(next, { onConflict: 'id' });
+  if (writeError) {
+    // 23503: the account was deleted. Retrying can't help.
+    if (writeError.code === '23503') {
+      console.error(`[paddle-webhook] no account for ${label}; cancel this subscription in Paddle`);
+      return reply(200, { processed: false, reason: 'no such user' });
+    }
+    console.error(`[paddle-webhook] could not save ${label}:`, writeError);
+    return reply(500, { error: 'Failed to save subscription' });
+  }
+
+  console.log(`[paddle-webhook] applied ${label}: ${next.subscription_plan}/${next.subscription_status}`);
+  return reply(200, { processed: true });
+};

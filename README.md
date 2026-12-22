@@ -5,27 +5,27 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 ## ✨ Features
 
 ### 🎯 Core
-- **Log your wins** — Capture what you got done in your own words, in categories you control. Every account starts with Work, Personal, Learning and Health, and you can add, rename, recolor, re-icon or delete them (up to 20) from Profile.
+- **Log your wins** — Capture what you got done in your own words, in categories you control. Every account starts with Work, Personal, Learning and Health, and you can add, rename, recolor, re-icon or delete them (up to 20) from Profile. Adding categories is a Pro feature.
 - **Timeline** — A day-grouped feed of your wins on a colored timeline rail, with a sticky "Today / Yesterday / weekday" date header and "Load older" paging.
-- **Search & filter** — Search your wins by text or category name (accent-insensitive), filter by one or more categories, and jump to a specific date. Press `/` on the Timeline to open it.
+- **Search & filter** — Search your wins by text or category name (accent-insensitive), filter by one or more categories, and jump to a specific date. Press `/` on the Timeline to open it. A Pro feature.
 - **Quick composer** — An inline composer on the timeline (`Ctrl/⌘ + Enter` to save); a full sheet (with category picker and **back-dating**) for editing or logging a missed win.
 - **Streaks & nudges** — A streak counter and a contextual nudge banner that encourages you to keep your run alive.
-- **Insights** — Stat cards (streak, this week, total, best day), a last-7-days bar chart, a category-mix breakdown, and a 12-week activity heatmap — computed over your full history.
+- **Insights** — Stat cards (streak, this week, total, best day), a last-7-days bar chart, a category-mix breakdown, and a 12-week activity heatmap — computed over your full history. The category mix, heatmap and top theme are Pro features.
 - **Onboarding intro** — A 3-step intro carousel shown once to new accounts, whether they sign up with email or Google. Replay it any time from **Profile → Help → Replay intro**, from the "New here? Take the 30-second tour" link on the empty timeline, or by opening the app with `?tour=1` (the param is removed once the tour opens). Navigate with Next/Back, the step dots, ←/→ keys or a swipe; Esc closes it.
-- **Profile** — Edit your display name (the email shown is your sign-in address), switch theme, manage push reminders and their time, manage categories, replay the intro, and review per-category counts. The footer shows the running version. A weekly digest is listed as "Coming soon" and is not implemented yet. "Delete all wins" asks for confirmation first.
+- **Profile** — See your plan, edit your display name (the email shown is your sign-in address), switch theme, manage push reminders and their time, manage categories, replay the intro, and review per-category counts. The footer shows the running version. A weekly digest is listed as "Coming soon" and is not implemented yet. "Delete all wins" asks for confirmation first.
 
 ### 🎨 Design & UX
 - **Warm, custom design system** — Hand-built design tokens (`src/styles/dailywins.css`) scoped under `.dw-app`, themed via data attributes. Brand mark is a rising sun + checkmark in a sunrise gradient.
 - **Light / Dark / Auto** — Theme preference with an `Auto` mode that follows your device. Auto is the default until you pick Light or Dark.
 - **Accessible** — Built to WCAG 2.2 AA: labelled controls, a visible focus ring, 44px touch targets, sheets that trap focus and close on Esc, announced toasts, and contrast checked in both themes and every accent.
 - **Responsive shell** — A sidebar layout on desktop and a bottom tab bar + composer on mobile, driven from a single responsive component.
-- **Typography** — Bricolage Grotesque (display) + Hanken Grotesque (body).
+- **Typography** — Bricolage Grotesque (display) + Hanken Grotesk (body).
 - **Delight** — Confetti on a new win, toasts, and subtle entrance animations (respecting `prefers-reduced-motion`).
 - **Design system of record** — The tokens and brand rules also live in a Claude Design system ([DailyWins](https://claude.ai/artifact/XJuytAvtF6nVVD9YRsNENg), private to the owner). New screens are mocked up there before they're built. UI work follows the `ui-ux` project skill (`.claude/skills/ui-ux/SKILL.md`) and is checked with `npm run ui:check`.
 
 ### 📱 Progressive Web App
 - **Installable** — Full web manifest + multi-resolution favicons/icons; installs as a native-like app on mobile and desktop. An **Install app** button appears on the sign-in screen, in the desktop sidebar, in the mobile Timeline header and in Profile whenever this device can install: in Chrome, Edge and Samsung Internet it opens the browser's install dialog; on iPhone/iPad and in Safari 17+ on macOS (which have no install API) it shows the Add to Home Screen / Add to Dock steps. It hides once the app is installed, and in browsers with no install path (Firefox).
-- **Google Play app** — The Android app on Google Play (`com.ibexoft.dailywins`) is a Trusted Web Activity that opens this site full screen, built by Bubblewrap in `.github/workflows/android.yml` from `android/twa-manifest.json`. It is consumption-only: inside it the Pricing link, `/pricing`, `/checkout-success` and `?checkout=pro` are hidden or ignored (`src/lib/playBuild.ts`), as Google Play's Payments policy requires without Play Billing. See [android/README.md](android/README.md).
+- **Google Play app** — The Android app on Google Play (`com.ibexoft.dailywins`) is a Trusted Web Activity that opens this site full screen, built by Bubblewrap in `.github/workflows/android.yml` from `android/twa-manifest.json`. It is consumption-only: inside it the Pricing link, `/pricing`, `/checkout-success` and `?checkout=pro` are hidden or ignored, locked features open a sheet that describes Pro without a price or link, and links to our own sites become an email address, plain text or a version of the page without its site menu (`src/lib/playBuild.ts`), as Google Play's Payments policy requires without Play Billing. See [android/README.md](android/README.md).
 - **Offline-first** — Works fully offline using IndexedDB; changes apply optimistically. A small status pill says when you're offline and how many changes are waiting to sync, with a Sync now button once you're back.
 - **Background sync** — Pending offline changes sync automatically when you reconnect.
 - **Update prompt** — When a new version is deployed, a banner offers a Reload button (see [Updates and caching](#7-updates-and-caching)).
@@ -34,7 +34,7 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 ### 🔐 Authentication & Data
 - **Email/password + Google** — Supabase Auth with email/password and **Continue with Google** (OAuth). Same-email accounts are linked automatically by Supabase.
 - **Legal pages** — DailyWins has no legal pages of its own. The sign-in screen and the page footer link to the Ibexoft [Privacy Policy](https://ibexoft.com/privacy-policy/), [Terms & Conditions](https://ibexoft.com/terms-and-conditions/) and [Refund Policy](https://ibexoft.com/refund-policy/), which cover every Ibexoft product, opening in a new tab. The old `/privacy`, `/terms` and `/refund` paths 301-redirect there (`netlify.toml`).
-- **Support link** — The sign-in/sign-up screen, the Profile screen's Help section (**Contact support**) the footer of the pricing page and the account deletion page link to the [Ibexoft contact page](https://ibexoft.com/contact/), opening in a new tab. Every link to our own sites — ibexoft.com (support and the "Powered by Ibexoft" credit) and jawaid.dev (the "Developed by Jawaid" credit) — is built by `src/lib/links.ts` with `utm_source=dailywins`, `utm_medium=referral`, `utm_campaign=support|legal|credit` and `utm_content` set to where the link sits (`auth-signin`, `auth-signup`, `profile`, `timeline`, `page-footer`), and keeps the referrer (`rel="noopener"`, no `noreferrer`) so those sites' analytics can attribute the visit.
+- **Support link** — (In the Google Play app these are an email link and plain text.) The sign-in/sign-up screen, the Profile screen's Help section (**Contact support**) the footer of the pricing page and the account deletion page link to the [Ibexoft contact page](https://ibexoft.com/contact/), opening in a new tab. Every link to our own sites — ibexoft.com (support and the "Powered by Ibexoft" credit) and jawaid.dev (the "Developed by Jawaid" credit) — is built by `src/lib/links.ts` with `utm_source=dailywins`, `utm_medium=referral`, `utm_campaign=support|legal|credit` and `utm_content` set to where the link sits (`auth-signin`, `auth-signup`, `profile`, `timeline`, `page-footer`), and keeps the referrer (`rel="noopener"`, no `noreferrer`) so those sites' analytics can attribute the visit.
 - **Google profile** — Uses your Google display name and avatar when signed in with Google.
 - **Account deletion** — Profile → Account & data → **Delete account** opens `/delete-account`, a public page styled with the app's design system that explains how to request deletion of the account and all its data (email from the sign-in address; completed within 30 days) and what Paddle keeps. Google Play requires this page for apps with sign-up. "Delete all wins" in Profile removes wins immediately.
 - **Row Level Security** — Every win is private to its owner, enforced at the database level.
@@ -42,7 +42,7 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 
 ### 📈 Analytics & Billing
 - **Google Analytics** (optional) — Page views, auth events, win add/edit/delete, connectivity, the PWA install funnel, and intro tour opens/completions/closes.
-- **Pro plan via Paddle** (optional) — A `/pricing` page (the Pro plan is still marked "Coming Soon"), a Paddle checkout flow, and a Netlify webhook function that records subscription state in a `profiles` table. See [WEBHOOK_SETUP.md](WEBHOOK_SETUP.md).
+- **Free and Pro** (optional) — Free has unlimited logging, streaks, reminders, the four starting categories, basic insights and the last 30 days of wins; older wins are kept and counted, not shown. Pro ($7.99 a month or $59.99 a year) adds the full history, search and filters, full insights and adding categories. Sold on the website through Paddle: a `/pricing` page, a Pro sheet opened by locked features, Get Pro links, and a Netlify webhook function that keeps `profiles` up to date. Limits apply only when the Paddle variables are set; without them every feature is open. The limits are applied in the app (`src/lib/plan.ts`), while the plan itself can only be written by the server. See [WEBHOOK_SETUP.md](WEBHOOK_SETUP.md).
 
 ## 🏗️ Tech Stack
 
@@ -81,8 +81,10 @@ cp .env.example .env
 | `VITE_SUPABASE_URL` | ✅ | Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | ✅ | Supabase anon/public key |
 | `VITE_GA_TRACKING_ID` | optional | Google Analytics 4 measurement ID |
-| `VITE_PADDLE_CLIENT_TOKEN` | optional | Paddle.js client token (Pro plan) |
-| `VITE_PADDLE_PRICE_ID` | optional | Paddle price ID for the Pro plan |
+| `VITE_PADDLE_CLIENT_TOKEN` | optional | Paddle client-side token. With both price IDs, puts Pro on sale and turns on Free limits |
+| `VITE_PADDLE_PRICE_PRO_MONTHLY` | optional | Paddle price ID, Pro monthly (site and webhook) |
+| `VITE_PADDLE_PRICE_PRO_YEARLY` | optional | Paddle price ID, Pro yearly (site and webhook) |
+| `VITE_PADDLE_PORTAL_URL` | optional | Paddle customer portal link for the Manage button in Profile |
 | `VITE_PADDLE_SANDBOX` | optional | `true` to use Paddle sandbox |
 | `VITE_ONESIGNAL_APP_ID` | optional | OneSignal App ID — public by design (push reminders) |
 | `PADDLE_WEBHOOK_SECRET` | optional | Server-side Paddle webhook secret (Netlify) |
@@ -212,7 +214,7 @@ npm run ui:check # screenshot screens (phone/desktop × light/dark) to ui-shots/
 npm run typecheck:ui-check    # typecheck the ui:check fixtures against the database types
 ```
 
-`ui:check` starts its own Vite dev server and uses Playwright's Chromium (run `npx playwright install chromium` once locally). It covers the signed-out screens (auth, with and without the install button, pricing, account deletion) and the signed-in ones (timeline, insights, profile, the add-win sheet, search and filters, the category editor, the reminder and install prompts, the Add to Home Screen steps, the update banner, the intro tour, and logging a win). Screens that scroll also get a `-full.png` covering the whole scroll area. Signed-in screens run against a fake Supabase inside the browser, fed by fixture scenarios in `scripts/ui-check/scenarios.mjs` (`default`, `empty`, `busy`, `error`, `offline`), so no account or secret is needed and the check never contacts a real Supabase project. It exits non-zero on serious or critical accessibility violations or on a Supabase call the fake can't answer. Options: `--only=timeline,add` limits screens, `--scenario=empty,busy` (or `all`) picks data, `--accent=forest` (or `all`) renders another brand accent, `--no-axe` skips the scan.
+`ui:check` starts its own Vite dev server and uses Playwright's Chromium (run `npx playwright install chromium` once locally). It covers the signed-out screens (auth, with and without the install button, pricing, account deletion) and the signed-in ones (timeline, insights, profile, the add-win sheet, search and filters, the category editor, the reminder and install prompts, the Add to Home Screen steps, the update banner, the intro tour, logging a win, the Pro sheet on the web and in the Google Play app, and a Get Pro link). Screens that scroll also get a `-full.png` covering the whole scroll area. Signed-in screens run against a fake Supabase inside the browser, fed by fixture scenarios in `scripts/ui-check/scenarios.mjs` (`default`, `free`, `empty`, `busy`, `error`, `offline`), so no account or secret is needed and the check never contacts a real Supabase project. It exits non-zero on serious or critical accessibility violations or on a Supabase call the fake can't answer. Options: `--only=timeline,add` limits screens, `--scenario=empty,busy` (or `all`) picks data, `--accent=forest` (or `all`) renders another brand accent, `--no-axe` skips the scan.
 
 ## 📁 Project Structure
 
@@ -245,6 +247,7 @@ daily-accomplishments/
 │   │   │   ├── screens.tsx        # Timeline (search/filter) + Insights
 │   │   │   ├── screens2.tsx       # Profile + Empty
 │   │   │   ├── CategorySheet.tsx  # Add / edit / delete categories
+│   │   │   ├── ProSheet.tsx       # What Pro adds, prices, checkout (no prices in the Play app)
 │   │   │   ├── PushPrompt.tsx     # One-time push reminder opt-in
 │   │   │   ├── InstallSteps.tsx   # Add to Home Screen / Add to Dock steps sheet
 │   │   │   ├── useInstallAction.tsx # Shared "Install app" button behavior
@@ -255,6 +258,7 @@ daily-accomplishments/
 │   │   │   └── useDevice.ts       # Responsive + theme hooks
 │   │   ├── InstallPrompt.tsx      # One-time PWA install nudge (Chromium)
 │   │   ├── UpdateBanner.tsx       # "A new version is ready" reload banner
+│   │   ├── OwnLinks.tsx           # Support and credit links (safe in the Play app)
 │   │   ├── OfflineIndicator.tsx   # Offline / pending-sync status pill (mounted in AppShell)
 │   │   └── PageHeader / PageFooter / ThemeToggle.tsx  # Pricing and checkout pages
 │   ├── hooks/useTheme.ts
@@ -270,7 +274,9 @@ daily-accomplishments/
 │   │   ├── onboarding.ts          # Intro "seen" flag, first-sign-in detection, ?tour=1
 │   │   ├── analytics.ts           # Google Analytics helpers
 │   │   ├── links.ts               # ibexoft.com / jawaid.dev links with UTM tags
-│   │   └── paddle.ts              # Paddle checkout (optional)
+│   │   ├── plan.ts                # Free and Pro: limits, prices, the account's plan
+│   │   ├── checkoutIntent.ts      # Get Pro links, kept across sign-in
+│   │   └── paddle.ts              # Opens the Paddle checkout (optional)
 │   ├── pages/                     # Pricing, checkout success, account deletion
 │   ├── styles/dailywins.css       # Design tokens + component styles
 │   ├── App.tsx                    # Routing + auth/onboarding flow
@@ -278,7 +284,8 @@ daily-accomplishments/
 ├── supabase/migrations/           # Database schema (applied by the deploy workflow)
 ├── netlify/functions/
 │   ├── evening-reminder.ts        # Scheduled (every 15 min) push reminder sender
-│   └── paddle-webhook.ts          # Paddle webhook (optional)
+│   └── paddle-webhook.ts          # Paddle subscription webhook (optional)
+├── netlify/lib/paddle.ts          # Webhook signature check and event-to-plan rules
 ├── scripts/
 │   ├── check-build-env.mjs        # Fails the Netlify build if required VITE_* vars are missing
 │   ├── ui-check.mjs               # npm run ui:check: screenshots + axe accessibility scan
@@ -326,13 +333,17 @@ user_settings (
 -- Reminder send ledger (server-only; RLS with no policies)
 notification_log (...)
 
--- Subscription state (auto-created on signup)
+-- Subscription state (auto-created on signup; written only by the Paddle webhook)
 profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id),
   subscription_status text,   -- free | active | cancelled | past_due
   subscription_plan text,     -- free | pro
   paddle_customer_id text,
-  paddle_transaction_id text,
+  paddle_transaction_id text, -- unused
+  paddle_subscription_id text,
+  current_period_ends_at timestamptz,
+  cancel_at timestamptz,      -- set while a cancellation is scheduled
+  paddle_event_at timestamptz, -- newest Paddle event applied
   ...
 )
 ```
