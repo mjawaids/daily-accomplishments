@@ -73,7 +73,7 @@ drift to the user rather than silently picking one.
 
 ### About the check
 
-- Screens: `signin`, `signup`, `pay`, `pay-failed`, `paid`
+- Screens: `signin`, `signup`, `paid`
   (after checkout, signed out), `delete-account`,
   `getapp` (sign-in with its install button showing) (signed out), and
   `timeline`, `insights`, `profile`, `add` (the add-win sheet), `search`

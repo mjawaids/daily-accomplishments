@@ -25,7 +25,7 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 
 ### 📱 Progressive Web App
 - **Installable** — Full web manifest + multi-resolution favicons/icons; installs as a native-like app on mobile and desktop. An **Install app** button appears on the sign-in screen, in the desktop sidebar, in the mobile Timeline header and in Profile whenever this device can install: in Chrome, Edge and Samsung Internet it opens the browser's install dialog; on iPhone/iPad and in Safari 17+ on macOS (which have no install API) it shows the Add to Home Screen / Add to Dock steps. It hides once the app is installed, and in browsers with no install path (Firefox).
-- **Google Play app** — The Android app on Google Play (`com.ibexoft.dailywins`) is a Trusted Web Activity that opens this site full screen, built by Bubblewrap in `.github/workflows/android.yml` from `android/twa-manifest.json`. It is consumption-only: inside it the payment pages (`/pay`, `/checkout-success`) and Get Pro links are hidden or ignored, locked features open a sheet that describes Pro without a price or link, and links to our own sites become an email address, plain text or a version of the page without its site menu (`src/lib/playBuild.ts`), as Google Play's Payments policy requires without Play Billing. See [android/README.md](android/README.md).
+- **Google Play app** — The Android app on Google Play (`com.ibexoft.dailywins`) is a Trusted Web Activity that opens this site full screen, built by Bubblewrap in `.github/workflows/android.yml` from `android/twa-manifest.json`. It is consumption-only: inside it the `/checkout-success` page and Get Pro links are hidden or ignored, locked features open a sheet that describes Pro without a price or link, and links to our own sites become an email address, plain text or a version of the page without its site menu (`src/lib/playBuild.ts`), as Google Play's Payments policy requires without Play Billing. See [android/README.md](android/README.md).
 - **Offline-first** — Works fully offline using IndexedDB; changes apply optimistically. A small status pill says when you're offline and how many changes are waiting to sync, with a Sync now button once you're back.
 - **Background sync** — Pending offline changes sync automatically when you reconnect.
 - **Update prompt** — When a new version is deployed, a banner offers a Reload button (see [Updates and caching](#7-updates-and-caching)).
@@ -50,7 +50,7 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 - **Custom CSS design system** (`dailywins.css`) for all screens; **Tailwind CSS** only for its base reset and the loading screen
 - **Supabase** — Auth (email/password + Google OAuth) and PostgreSQL with Row Level Security
 - **IndexedDB** + **Service Worker** — offline storage, caching, and background sync
-- **react-router-dom** — payment and account deletion routes
+- **react-router-dom** — checkout and account deletion routes
 - **Paddle** + **Netlify Functions** — subscriptions (optional); a scheduled Netlify Function also sends push reminders
 - **OneSignal** — web push (optional)
 - **vite-plugin-pwa** (Workbox) — service worker generation
@@ -214,7 +214,7 @@ npm run ui:check # screenshot screens (phone/desktop × light/dark) to ui-shots/
 npm run typecheck:ui-check    # typecheck the ui:check fixtures against the database types
 ```
 
-`ui:check` starts its own Vite dev server and uses Playwright's Chromium (run `npx playwright install chromium` once locally). It covers the signed-out screens (auth, with and without the install button, payment pages, account deletion) and the signed-in ones (timeline, insights, profile, the add-win sheet, search and filters, the category editor, the reminder and install prompts, the Add to Home Screen steps, the update banner, the intro tour, logging a win, the Pro sheet on the web and in the Google Play app, and a Get Pro link). Screens that scroll also get a `-full.png` covering the whole scroll area. Signed-in screens run against a fake Supabase inside the browser, fed by fixture scenarios in `scripts/ui-check/scenarios.mjs` (`default`, `free`, `empty`, `busy`, `error`, `offline`), so no account or secret is needed and the check never contacts a real Supabase project. It exits non-zero on serious or critical accessibility violations or on a Supabase call the fake can't answer. Options: `--only=timeline,add` limits screens, `--scenario=empty,busy` (or `all`) picks data, `--accent=forest` (or `all`) renders another brand accent, `--no-axe` skips the scan.
+`ui:check` starts its own Vite dev server and uses Playwright's Chromium (run `npx playwright install chromium` once locally). It covers the signed-out screens (auth, with and without the install button, after checkout, account deletion) and the signed-in ones (timeline, insights, profile, the add-win sheet, search and filters, the category editor, the reminder and install prompts, the Add to Home Screen steps, the update banner, the intro tour, logging a win, the Pro sheet on the web and in the Google Play app, and a Get Pro link). Screens that scroll also get a `-full.png` covering the whole scroll area. Signed-in screens run against a fake Supabase inside the browser, fed by fixture scenarios in `scripts/ui-check/scenarios.mjs` (`default`, `free`, `empty`, `busy`, `error`, `offline`), so no account or secret is needed and the check never contacts a real Supabase project. It exits non-zero on serious or critical accessibility violations or on a Supabase call the fake can't answer. Options: `--only=timeline,add` limits screens, `--scenario=empty,busy` (or `all`) picks data, `--accent=forest` (or `all`) renders another brand accent, `--no-axe` skips the scan.
 
 ## 📁 Project Structure
 
@@ -247,7 +247,7 @@ daily-accomplishments/
 │   │   │   ├── screens.tsx        # Timeline (search/filter) + Insights
 │   │   │   ├── screens2.tsx       # Profile + Empty
 │   │   │   ├── CategorySheet.tsx  # Add / edit / delete categories
-│   │   │   ├── StatusPage.tsx     # One-message page (payment pages)
+│   │   │   ├── StatusPage.tsx     # One-message page (checkout success)
 │   │   │   ├── ProSheet.tsx       # What Pro adds, prices, checkout (no prices in the Play app)
 │   │   │   ├── PushPrompt.tsx     # One-time push reminder opt-in
 │   │   │   ├── InstallSteps.tsx   # Add to Home Screen / Add to Dock steps sheet
@@ -276,7 +276,7 @@ daily-accomplishments/
 │   │   ├── plan.ts                # Free and Pro: limits, prices, the account's plan
 │   │   ├── checkoutIntent.ts      # Get Pro links, kept across sign-in
 │   │   └── paddle.ts              # Opens the Paddle checkout (optional)
-│   ├── pages/                     # Payment links (/pay), checkout success, account deletion
+│   ├── pages/                     # Checkout success, account deletion
 │   ├── styles/dailywins.css       # Design tokens + component styles
 │   ├── App.tsx                    # Routing + auth/onboarding flow
 │   └── main.tsx                   # Entry point

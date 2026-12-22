@@ -60,8 +60,8 @@ secrets.
 2. **Website approval**: get `dailywins.ibexoft.com` approved.
 3. **Checkout > Checkout settings**: Paddle needs a default payment link before any
    checkout works, and uses it in its emails about updating a card. It is shared
-   by every product in the account. If one is set already, keep it. If not, use
-   `https://dailywins.ibexoft.com/pay`, which opens those links for any product.
+   by every product in the account. Set it to
+   `https://ibexoft.com/pay`, the Ibexoft page for those links.
 4. **Developer tools > Authentication**: create a client-side token (`live_...`).
 5. **Developer tools > Notifications**: add a webhook destination.
    - URL: `https://dailywins.ibexoft.com/.netlify/functions/paddle-webhook`

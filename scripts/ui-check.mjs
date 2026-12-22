@@ -10,7 +10,7 @@
    than the dev server, the fake and Google Fonts are blocked and reported.
 
    Options:
-     --only=<screen,...>        limit screens (signin, pay, timeline, add, ...)
+     --only=<screen,...>        limit screens (signin, paid, timeline, add, ...)
      --scenario=<name,...>      fixture scenarios for signed-in screens (default: default; "all" for every one)
      --accent=<name,...>        brand accents to render (default: sunrise, the one the app ships; "all" for
                                 sunrise, forest, indigo and berry). Other accents add -<accent> to file names.
@@ -83,9 +83,6 @@ const openProSheet = async (p) => {
 const signedOut = [
   { name: 'signin', path: '/?auth=signin', ready: 'form' },
   { name: 'signup', path: '/?auth=signup', ready: 'form' },
-  { name: 'pay', path: '/pay', ready: '.dw-status-page .ico' },
-  // Paddle is blocked here, so this shows the checkout failing to open.
-  { name: 'pay-failed', path: '/pay?_ptxn=txn_uicheck', ready: '.dw-status-page .dw-btn' },
   { name: 'paid', path: '/checkout-success', ready: '.dw-status-page .dw-btn' },
   { name: 'delete-account', path: '/delete-account' },
   {

@@ -5,7 +5,6 @@
       "delegate_permission/common.handle_all_urls": {
         "dynamic_app_link_components": [
           { "/": "/get-pro*", "exclude": true },
-          { "/": "/pay*", "exclude": true },
           { "/": "/pricing*", "exclude": true },
           { "/": "/checkout-success*", "exclude": true },
           { "?": { "checkout": "pro" }, "exclude": true },

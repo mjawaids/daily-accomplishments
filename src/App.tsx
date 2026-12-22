@@ -11,7 +11,6 @@ import { hasOnboarded, isFreshSignup, markOnboarded } from './lib/onboarding';
 import { WinsProvider } from './components/dw/WinsProvider';
 import { AppShell } from './components/dw/AppShell';
 import DeleteAccount from './pages/DeleteAccount';
-import Pay from './pages/Pay';
 import CheckoutSuccess from './pages/CheckoutSuccess';
 import { GET_PRO_PATH, clearIntent, intentFromUrl, readIntent, saveIntent, stripCheckoutParams } from './lib/checkoutIntent';
 import { proOnSale } from './lib/plan';
@@ -39,9 +38,6 @@ function initialIntent(): BillingInterval | null {
   if (asked) saveIntent(asked);
   return asked ?? readIntent();
 }
-
-const oldPricingTarget = (search: string) =>
-  new URLSearchParams(search).has('_ptxn') ? `/pay${search}` : GET_PRO_PATH;
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -186,11 +182,9 @@ function App() {
         <Route path="/delete-account" element={<DeleteAccount />} />
         {/* The Google Play app is consumption-only, so its payment routes
             fall through to the app itself (lib/playBuild.ts). */}
-        <Route path="/pay" element={playBuild ? renderHome() : <Pay />} />
         {/* The pricing page has moved to ibexoft.com. Until that page is public,
-            old links go to the sign-up that leads to the checkout. Payment
-            links (?_ptxn=) go to the page that opens them. */}
-        <Route path="/pricing" element={playBuild ? renderHome() : <Navigate to={oldPricingTarget(location.search)} replace />} />
+            old links go to the sign-up that leads to the checkout. */}
+        <Route path="/pricing" element={playBuild ? renderHome() : <Navigate to={GET_PRO_PATH} replace />} />
         <Route path="/checkout-success" element={playBuild ? renderHome() : <CheckoutSuccess />} />
         <Route path="*" element={renderHome()} />
       </Routes>

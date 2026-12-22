@@ -48,15 +48,6 @@ function loadPaddle(): Promise<PaddleGlobal> {
   return ready;
 }
 
-/** For /pay, where Paddle's emails link with `?_ptxn=<transaction>`. Paddle.js
-    opens that checkout by itself once loaded. False when there is no
-    transaction to pay. */
-export async function openPaymentLink(search: string): Promise<boolean> {
-  if (!new URLSearchParams(search).get('_ptxn')) return false;
-  await loadPaddle();
-  return true;
-}
-
 /** Opens the Pro checkout over the page. Paddle copies customData onto the
     subscription, which is how the webhook knows whose account to upgrade. */
 export async function openProCheckout(

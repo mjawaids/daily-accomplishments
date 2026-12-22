@@ -63,7 +63,7 @@ keep those links in the browser:
   the home page (`/`) and fails if the built app doesn't have that. Installs
   made before this change still open every link until they update.
 - **`assetlinks.json`, Android 15 and later:** its `dynamic_app_link_components`
-  exclude `/get-pro`, `/pay`, `/pricing`, `/checkout-success` and `?checkout=pro`. This
+  exclude `/get-pro`, `/pricing`, `/checkout-success` and `?checkout=pro`. This
   also reaches apps already installed, once the phone fetches the file again.
   Android 14 and earlier ignore it.
 
@@ -80,7 +80,7 @@ Google Play requires Play Billing for digital purchases made in an app, but
 allows an app to be consumption-only: people use a plan bought elsewhere, and
 the app sells nothing and links to no other checkout. The Play app is
 consumption-only. When the site detects it (`isPlayBuild()`), it hides the
-payment pages (`/pay`, `/checkout-success`, the old `/pricing`), and ignores
+payment pages (`/checkout-success`, the old `/pricing`), and ignores
 Get Pro links. Locked features open a sheet that describes Pro with no price,
 button or link. Legal links ask ibexoft.com for `?view=app`, a version of the
 page without the site menu, support is an email link, and the credits are plain
