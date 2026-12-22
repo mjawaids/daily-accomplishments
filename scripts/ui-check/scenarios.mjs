@@ -8,12 +8,14 @@
 /** @typedef {Tables['accomplishments']['Row']} Win */
 /** @typedef {Tables['categories']['Row']} CategoryRow */
 /** @typedef {Tables['user_settings']['Row']} SettingsRow */
+/** @typedef {Tables['profiles']['Row']} ProfileRow */
 /**
  * @typedef {object} Scenario
  * @property {string} description
  * @property {CategoryRow[]} categories
  * @property {Win[]} accomplishments
  * @property {SettingsRow} settings
+ * @property {ProfileRow} [profile] The account's subscription. Left out, the account is on Free.
  * @property {number} [restStatus] Every REST call answers with this status (e.g. 500).
  * @property {boolean} [offline] Take the browser offline once the app has loaded.
  */
@@ -125,6 +127,21 @@ function settings() {
   };
 }
 
+/** @type {ProfileRow} */
+const PRO = {
+  id: USER.id,
+  subscription_status: 'active',
+  subscription_plan: 'pro',
+  paddle_customer_id: 'ctm_uicheck',
+  paddle_transaction_id: null,
+  paddle_subscription_id: 'sub_uicheck',
+  current_period_ends_at: iso(-20),
+  cancel_at: null,
+  paddle_event_at: iso(10),
+  created_at: USER.created_at,
+  updated_at: iso(10),
+};
+
 // A 5-day streak ending today, then a scattered 10 weeks.
 const DEFAULT_DAYS = [0, 1, 2, 3, 4, 6, 8, 9, 12, 15, 16, 19, 23, 26, 30, 33, 37, 41, 44, 50, 55, 61, 68];
 
@@ -158,7 +175,14 @@ const LONG_TEXT =
 /** @type {Record<string, Scenario>} */
 export const SCENARIOS = {
   default: {
-    description: 'Four default categories, a 5-day streak and about ten weeks of history.',
+    description: 'On Pro: four default categories, a 5-day streak and about ten weeks of history.',
+    categories: DEFAULTS,
+    accomplishments: history(DEFAULT_DAYS, DEFAULTS),
+    settings: settings(),
+    profile: PRO,
+  },
+  free: {
+    description: 'The default data on the Free plan: older wins hidden, Pro features locked.',
     categories: DEFAULTS,
     accomplishments: history(DEFAULT_DAYS, DEFAULTS),
     settings: settings(),
@@ -168,6 +192,7 @@ export const SCENARIOS = {
     categories: DEFAULTS,
     accomplishments: [],
     settings: settings(),
+    profile: PRO,
   },
   busy: {
     description: 'The maximum 20 categories, a 60-day streak and a very long win.',
@@ -177,12 +202,14 @@ export const SCENARIOS = {
       ...history(Array.from({ length: 60 }, (_, i) => i), BUSY_CATEGORIES),
     ],
     settings: settings(),
+    profile: PRO,
   },
   error: {
     description: 'Every database request fails with a 500.',
     categories: DEFAULTS,
     accomplishments: [],
     settings: settings(),
+    profile: PRO,
     restStatus: 500,
   },
   offline: {
@@ -190,6 +217,7 @@ export const SCENARIOS = {
     categories: DEFAULTS,
     accomplishments: history(DEFAULT_DAYS, DEFAULTS),
     settings: settings(),
+    profile: PRO,
     offline: true,
   },
 };

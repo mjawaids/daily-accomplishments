@@ -12,7 +12,11 @@ import { MAX_CATEGORIES } from '../../lib/categories';
 import { browserTimezone, formatReminderTime, roundToQuarterHour, toInputTime } from '../../lib/userSettings';
 import { isIosNeedsInstall } from '../../lib/onesignal';
 import { useInstallAction } from './useInstallAction';
-import { IBEXOFT_CONTACT_PATH, ibexoftUrl, jawaidUrl } from '../../lib/links';
+import { ibexoftUrl, jawaidUrl } from '../../lib/links';
+import { CreditLink, SupportLink } from '../OwnLinks';
+import { FREE_HISTORY_DAYS, planDate, proOnSale } from '../../lib/plan';
+import type { PlanInfo } from '../../lib/plan';
+import { isPlayBuild } from '../../lib/playBuild';
 
 interface ToggleRowProps {
   icon: Parameters<typeof Icon>[0]['name'];
@@ -81,6 +85,57 @@ function ClearAllSheet({ count, onConfirm, onClose }: { count: number; onConfirm
   );
 }
 
+/** Where Pro members change their card or cancel. */
+const PORTAL_URL: string | undefined = import.meta.env.VITE_PADDLE_PORTAL_URL;
+
+/** The account's plan. The Google Play app shows it with no way to buy or
+    manage it (lib/playBuild.ts). */
+function PlanCard({ plan }: { plan: PlanInfo | null }) {
+  const { openPro } = useDW();
+  if (!proOnSale && plan?.plan !== 'pro') return null;
+  const inPlayApp = isPlayBuild();
+  const pro = plan?.plan === 'pro';
+
+  let sub: string;
+  if (!plan) sub = "Couldn't check your plan. It updates when you're back online.";
+  else if (!pro) sub = `Unlimited wins, with the last ${FREE_HISTORY_DAYS} days in view`;
+  else if (plan.pastDue) sub = 'Your last payment failed. Pro stays on while it is retried.';
+  else if (plan.endsAt) sub = `Cancelled. Pro stays on until ${planDate(plan.endsAt)}.`;
+  else if (plan.renewsAt) sub = `Renews on ${planDate(plan.renewsAt)}`;
+  else sub = 'Every feature is on';
+
+  return (
+    <>
+      <h2 className="dw-section-label">Plan</h2>
+      <div className="dw-prefcard" style={{ marginBottom: 18 }}>
+        <div className="dw-prefrow">
+          <div className={'ico' + (pro ? ' ico--accent' : '')}>
+            <Icon name="star" size={18} />
+          </div>
+          <div className="lbl">
+            <div className="t">{!plan ? 'Your plan' : pro ? 'Pro' : 'Free'}</div>
+            <div className="s">{sub}</div>
+            {pro && !inPlayApp && !PORTAL_URL && (
+              <div className="s">To change your card or cancel, use the link in your Paddle receipt email.</div>
+            )}
+          </div>
+          {plan && !pro && (
+            <button className="dw-btn sm" onClick={() => openPro('history')}>
+              See what's in Pro
+            </button>
+          )}
+          {pro && !inPlayApp && PORTAL_URL && (
+            <a className="dw-btn ghost sm" style={{ textDecoration: 'none' }} href={PORTAL_URL} target="_blank" rel="noopener">
+              Manage
+              <span className="dw-sr-only"> your subscription (opens in a new tab)</span>
+            </a>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function Profile({ device }: { device: Device }) {
   const {
     prefs,
@@ -102,6 +157,9 @@ export function Profile({ device }: { device: Device }) {
     setCategorySheet,
     openTour,
     loadError,
+    plan,
+    locked,
+    openPro,
   } = useDW();
   const install = useInstallAction();
   const [confirmClear, setConfirmClear] = useState(false);
@@ -243,6 +301,8 @@ export function Profile({ device }: { device: Device }) {
       </div>
 
       <div style={{ height: 18 }} />
+
+      <PlanCard plan={plan} />
 
       {/* install: only while there is one to offer on this device (lib/install.ts) */}
       {install.available && (
@@ -439,7 +499,7 @@ export function Profile({ device }: { device: Device }) {
           className="dw-prefrow"
           style={{ width: '100%', textAlign: 'left', ...(atCategoryLimit ? { opacity: 0.55 } : {}) }}
           disabled={atCategoryLimit}
-          onClick={() => setCategorySheet({ mode: 'add' })}
+          onClick={() => (locked ? openPro('categories') : setCategorySheet({ mode: 'add' }))}
         >
           <div className="ico">
             <Icon name="plus" size={18} />
@@ -447,10 +507,10 @@ export function Profile({ device }: { device: Device }) {
           <div className="lbl">
             <div className="t">Add category</div>
             <div className="s">
-              {atCategoryLimit ? `You've reached the limit of ${MAX_CATEGORIES}` : 'Name it, pick a color and an icon'}
+              {atCategoryLimit ? `You've reached the limit of ${MAX_CATEGORIES}` : locked ? 'Your own categories are part of Pro' : 'Name it, pick a color and an icon'}
             </div>
           </div>
-          <Icon name="chevR" size={16} style={{ color: 'var(--faint)' }} />
+          <Icon name={locked ? 'lock' : 'chevR'} size={16} style={{ color: locked ? 'var(--muted)' : 'var(--faint)' }} />
         </button>
       </div>
 
@@ -467,12 +527,7 @@ export function Profile({ device }: { device: Device }) {
           </div>
           <Icon name="chevR" size={16} style={{ color: 'var(--faint)' }} />
         </button>
-        <a
-          className="dw-prefrow"
-          href={ibexoftUrl(IBEXOFT_CONTACT_PATH, 'support', 'profile')}
-          target="_blank"
-          rel="noopener"
-        >
+        <SupportLink placement="profile" className="dw-prefrow">
           <div className="ico">
             <Icon name="help" size={18} />
           </div>
@@ -480,9 +535,8 @@ export function Profile({ device }: { device: Device }) {
             <div className="t">Contact support</div>
             <div className="s">Questions, problems or feedback</div>
           </div>
-          <span className="dw-sr-only">(opens in a new tab)</span>
           <Icon name="external" size={16} style={{ color: 'var(--faint)' }} />
-        </a>
+        </SupportLink>
       </div>
 
       {/* account */}
@@ -528,16 +582,12 @@ export function Profile({ device }: { device: Device }) {
         <br />
         <span className="dw-credit-part">
           Developed<span aria-hidden="true"> with ❤️</span> by{' '}
-          <a href={jawaidUrl('profile')} target="_blank" rel="noopener">
-            Jawaid
-          </a>
+          <CreditLink href={jawaidUrl('profile')}>Jawaid</CreditLink>
         </span>{' '}
         ·{' '}
         <span className="dw-credit-part">
           Powered<span aria-hidden="true"> 🚀</span> by{' '}
-          <a href={ibexoftUrl('/', 'credit', 'profile')} target="_blank" rel="noopener">
-            Ibexoft
-          </a>
+          <CreditLink href={ibexoftUrl('/', 'credit', 'profile')}>Ibexoft</CreditLink>
         </span>
       </div>
 

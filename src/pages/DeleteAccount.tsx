@@ -2,7 +2,8 @@ import React from 'react';
 import { Icon, Logo } from '../components/dw/icons';
 import type { IconName } from '../components/dw/icons';
 import { useDevice, useResolvedTheme, getStoredTheme } from '../components/dw/useDevice';
-import { IBEXOFT_CONTACT_PATH, IBEXOFT_PRIVACY_PATH, ibexoftUrl } from '../lib/links';
+import { IBEXOFT_PRIVACY_PATH, SUPPORT_EMAIL, legalUrl } from '../lib/links';
+import { SupportLink } from '../components/OwnLinks';
 
 /* Account deletion request page. Google Play requires apps that let people
    create an account to offer account deletion inside the app and at a public
@@ -14,7 +15,6 @@ import { IBEXOFT_CONTACT_PATH, IBEXOFT_PRIVACY_PATH, ibexoftUrl } from '../lib/l
    screen, so it reads as part of DailyWins whether it is opened from Profile
    or from the Play listing. */
 
-const SUPPORT_EMAIL = 'support@ibexoft.com';
 const SUBJECT = 'DailyWins account deletion request';
 const MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(SUBJECT)}`;
 
@@ -133,19 +133,13 @@ const DeleteAccount: React.FC = () => {
 
           <p className="dw-credit">
             Questions?{' '}
-            <a
-              className="dw-inline-link"
-              href={ibexoftUrl(IBEXOFT_CONTACT_PATH, 'support', 'page-footer')}
-              target="_blank"
-              rel="noopener"
-            >
+            <SupportLink placement="page-footer" className="dw-inline-link">
               Contact support
-              <span className="dw-sr-only"> (opens in a new tab)</span>
-            </a>{' '}
+            </SupportLink>{' '}
             ·{' '}
             <a
               className="dw-inline-link"
-              href={ibexoftUrl(IBEXOFT_PRIVACY_PATH, 'legal', 'page-footer')}
+              href={legalUrl(IBEXOFT_PRIVACY_PATH, 'page-footer')}
               target="_blank"
               rel="noopener"
             >

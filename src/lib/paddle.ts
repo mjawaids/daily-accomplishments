@@ -1,122 +1,77 @@
-// Paddle v2 API integration
-// Uses client-side token for initialization and price IDs for checkout
+/* Paddle Billing (Paddle.js v2): loads the script on demand and opens the Pro
+   checkout. Never call this inside the Google Play app (lib/playBuild.ts). */
+
+import { PRO_PRICE_IDS } from './plan';
+import type { BillingInterval } from './plan';
+
 const PADDLE_SRC = 'https://cdn.paddle.com/paddle/v2/paddle.js';
 
-let isLoaded = false;
-let isInitialized = false;
-let loadPromise: Promise<void> | null = null;
+interface PaddleGlobal {
+  Environment: { set: (env: 'sandbox') => void };
+  Initialize: (opts: { token: string }) => void;
+  Checkout: { open: (opts: Record<string, unknown>) => void };
+}
+type PaddleWindow = Window & { Paddle?: PaddleGlobal };
 
-function loadPaddleScript(): Promise<void> {
-  if (isLoaded) return Promise.resolve();
-  if (loadPromise) return loadPromise;
+let ready: Promise<PaddleGlobal> | null = null;
 
-  loadPromise = new Promise((resolve, reject) => {
+function loadPaddle(): Promise<PaddleGlobal> {
+  ready ??= new Promise<PaddleGlobal>((resolve, reject) => {
+    const token = import.meta.env.VITE_PADDLE_CLIENT_TOKEN;
+    if (!token) {
+      reject(new Error('VITE_PADDLE_CLIENT_TOKEN is not set'));
+      return;
+    }
     const script = document.createElement('script');
     script.src = PADDLE_SRC;
     script.async = true;
     script.onload = () => {
-      isLoaded = true;
-      
-      // Set sandbox environment immediately after script loads
-      // This MUST happen before Initialize
-      const env = import.meta.env as unknown as Record<string, string | undefined>;
-      const sandboxMode = env.VITE_PADDLE_SANDBOX === 'true';
-      const win = window as unknown as Window & { Paddle?: PaddleGlobal };
-      
-      if (sandboxMode && win.Paddle && win.Paddle.Environment) {
-        win.Paddle.Environment.set('sandbox');
-        console.log('[Paddle] Sandbox mode enabled');
-      } else if (sandboxMode) {
-        console.log('[Paddle] Sandbox mode requested but Paddle.Environment not available yet');
+      const paddle = (window as unknown as PaddleWindow).Paddle;
+      if (!paddle) {
+        reject(new Error('Paddle.js loaded without window.Paddle'));
+        return;
       }
-      
-      resolve();
+      // The environment has to be set before Initialize.
+      if (import.meta.env.VITE_PADDLE_SANDBOX === 'true') paddle.Environment.set('sandbox');
+      paddle.Initialize({ token });
+      resolve(paddle);
     };
-    script.onerror = () => reject(new Error('Failed to load Paddle script'));
+    script.onerror = () => {
+      script.remove();
+      reject(new Error('Failed to load Paddle.js'));
+    };
     document.head.appendChild(script);
+  }).catch((err) => {
+    ready = null; // let the next press try again
+    throw err;
   });
-
-  return loadPromise;
+  return ready;
 }
 
-type PaddleGlobal = {
-  Initialize: (opts: { token: string; pwCustomer?: Record<string, unknown> }) => Promise<void>;
-  Checkout?: { open: (opts: Record<string, unknown>) => void };
-  Environment?: { set: (env: string) => void };
-};
-
-async function setupPaddle(): Promise<void> {
-  if (isInitialized) return;
-
-  const env = import.meta.env as unknown as Record<string, string | undefined>;
-  const clientToken = env.VITE_PADDLE_CLIENT_TOKEN || (window as unknown as Window & { VITE_PADDLE_CLIENT_TOKEN?: string }).VITE_PADDLE_CLIENT_TOKEN;
-  if (!clientToken) {
-    console.warn('[Paddle] VITE_PADDLE_CLIENT_TOKEN not set. Paddle will not be initialised.');
-    return;
-  }
-
-  const win = window as unknown as Window & { Paddle?: PaddleGlobal };
-  if (!win.Paddle) {
-    console.warn('[Paddle] Script not found on window when attempting to setup.');
-    return;
-  }
-
-  try {
-    console.log('[Paddle] Initializing with client token:', clientToken.substring(0, 10) + '...');
-    await win.Paddle.Initialize({ token: clientToken });
-    isInitialized = true;
-    console.log('[Paddle] Initialized successfully');
-  } catch (err) {
-    console.error('[Paddle] Initialize threw an error:', err);
-    throw err;
-  }
+/** Payment links in Paddle's emails (such as updating a card) open /pricing with
+    `?_ptxn=<transaction>`. Paddle.js opens that checkout by itself once loaded. */
+export async function openPaymentLink(search: string): Promise<void> {
+  if (new URLSearchParams(search).has('_ptxn')) await loadPaddle();
 }
 
-export async function ensurePaddle(): Promise<void> {
-  await loadPaddleScript();
-  await setupPaddle();
+/** Opens the Pro checkout over the page. Paddle copies customData onto the
+    subscription, which is how the webhook knows whose account to upgrade. */
+export async function openProCheckout(
+  interval: BillingInterval,
+  user: { id: string; email?: string },
+  theme: 'light' | 'dark' = 'light'
+): Promise<void> {
+  const priceId = PRO_PRICE_IDS[interval];
+  if (!priceId) throw new Error(`No Paddle price ID for the ${interval} plan`);
+  const paddle = await loadPaddle();
+  paddle.Checkout.open({
+    items: [{ priceId, quantity: 1 }],
+    ...(user.email ? { customer: { email: user.email } } : {}),
+    customData: { userId: user.id },
+    settings: {
+      displayMode: 'overlay',
+      theme,
+      successUrl: `${window.location.origin}/checkout-success`,
+    },
+  });
 }
-
-export async function openCheckout(priceId: string, options: Record<string, unknown> = {}): Promise<void> {
-  await ensurePaddle();
-
-  if (!priceId) {
-    throw new Error('Price ID is required to open checkout');
-  }
-
-  const win = window as unknown as Window & { Paddle?: PaddleGlobal };
-  const Paddle = win.Paddle;
-  if (!Paddle || !Paddle.Checkout) {
-    throw new Error('Paddle.Checkout is not available');
-  }
-
-  try {
-    // Paddle v2 requires items array with priceId
-    const checkoutOptions = {
-      items: [
-        {
-          priceId,
-          quantity: 1,
-        },
-      ],
-      ...options,
-    };
-
-    console.log('[Paddle] Opening checkout with price ID:', priceId);
-    console.log('[Paddle] Environment:', import.meta.env.VITE_PADDLE_SANDBOX === 'true' ? 'sandbox' : 'production');
-    console.log('[Paddle] Checkout options:', checkoutOptions);
-    
-    // Open checkout - Paddle v2 will validate the priceId and token
-    Paddle.Checkout.open(checkoutOptions);
-    
-    console.log('[Paddle] Checkout opened successfully');
-  } catch (err) {
-    console.error('[Paddle] Error opening checkout:', err);
-    throw err;
-  }
-}
-
-export default {
-  ensurePaddle,
-  openCheckout,
-};

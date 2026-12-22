@@ -82,16 +82,19 @@ drift to the user rather than silently picking one.
   `install-steps` (the Add to Home Screen steps, as an iPhone sees them from
   Profile), `update` (the new-version banner),
   `tour` and `log` (logs a win from the composer and shows the result; in the
-  `error` and `offline` scenarios that is a save that didn't reach the server)
-  (signed in). A screen whose state doesn't exist in a scenario (no wins to
+  `error` and `offline` scenarios that is a save that didn't reach the server),
+  `pro` (the Pro sheet), `pro-play` (the same in the Google Play app, where
+  the check fails on any price) and `getpro` (a Get Pro link; Paddle is blocked,
+  so it shows the checkout error) (signed in). A screen whose state doesn't exist in a scenario (no wins to
   search in `empty`) is skipped and listed at the end.
 - Signed-in screens run against a fake Supabase inside the browser
   (`scripts/ui-check/fake-supabase.mjs`). No account or secret is needed, and
   the check never contacts a real project: it forces a fake Supabase URL and
   blocks every host except the dev server, the fake and Google Fonts.
 - The data comes from scenarios in `scripts/ui-check/scenarios.mjs`:
-  `default` (a 5-day streak, about 10 weeks of history), `empty` (new
-  account), `busy` (20 categories, 60-day streak, very long text), `error`
+  `default` (on Pro: a 5-day streak, about 10 weeks of history), `free` (the
+  same on the Free plan), `empty` (new
+  account), `busy` (on Pro: 20 categories, 60-day streak, very long text), `error`
   (every database call fails) and `offline` (goes offline after loading). When
   a change needs a state no scenario covers, add one there. Fixture shapes are
   typed against `src/lib/supabase.ts` and checked by
@@ -108,7 +111,7 @@ drift to the user rather than silently picking one.
 - The check reported no serious or critical issues after the September 2026
   UI/UX audit. Treat any it reports now as caused by your change. Still open
   from that audit, deliberately: the Pricing and checkout pages use a
-  separate Tailwind look (blue/purple, Title Case, emoji) that drifts from
+  separate Tailwind look (blue/purple) that drifts from
   the brand, and the auth brand panel puts white text on the accent to
   accent-2 gradient. Both wait on a Claude Design pass.
 

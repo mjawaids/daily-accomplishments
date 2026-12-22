@@ -121,8 +121,28 @@ jobs:
         working-directory: build-twa
         run: |
           bubblewrap update --skipVersionUpgrade
+          # Bubblewrap makes the app open every link to the site. It can't sell
+          # Pro (android/README.md), so a Get Pro link has to stay in the
+          # browser: open only links to the home page.
+          node -e "
+            const fs = require('fs');
+            const file = 'app/src/main/AndroidManifest.xml';
+            const parts = fs.readFileSync(file, 'utf8').split('android:host=\"@string/hostName\"');
+            if (parts.length !== 2) throw new Error('Expected one link filter in ' + file + ', found ' + (parts.length - 1));
+            fs.writeFileSync(file, parts.join('android:host=\"@string/hostName\" android:path=\"/\"'));
+          "
+          # Bubblewrap hides Gradle's output and fails when Gradle writes more
+          # than 1 MB of warnings. Building here first keeps the log readable and
+          # leaves Bubblewrap only the signing.
+          ./gradlew assembleRelease bundleRelease --stacktrace 2> gradle-stderr.log \
+            || { tail -n 100 gradle-stderr.log; exit 1; }
+          echo "Gradle warnings: $(wc -c < gradle-stderr.log) bytes. Most repeated lines:"
+          cut -c1-200 gradle-stderr.log | sort | uniq -c | sort -rn | sed -n 1,15p
           bubblewrap build --skipPwaValidation
           ls -la *.aab *.apk
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt2" dump xmltree --file AndroidManifest.xml app-release-signed.apk > manifest.txt
+          grep -E 'scheme|host|path' manifest.txt
+          grep -qE ':path\(.*="/"' manifest.txt || { echo "::error::The app would open every link to the site, Get Pro links included."; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:

@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { IBEXOFT_CONTACT_PATH, IBEXOFT_PRIVACY_PATH, ibexoftUrl, jawaidUrl } from './links';
+import { describe, expect, it, vi } from 'vitest';
+import { IBEXOFT_CONTACT_PATH, IBEXOFT_PRIVACY_PATH, ibexoftUrl, jawaidUrl, legalUrl } from './links';
+import { isPlayBuild } from './playBuild';
+
+vi.mock('./playBuild', () => ({ isPlayBuild: vi.fn(() => false) }));
 
 describe('ibexoftUrl', () => {
   it('tags the contact page with UTM parameters', () => {
@@ -26,5 +29,13 @@ describe('jawaidUrl', () => {
     expect(jawaidUrl('timeline')).toBe(
       'https://jawaid.dev/?utm_source=dailywins&utm_medium=referral&utm_campaign=credit&utm_content=timeline',
     );
+  });
+});
+
+describe('legalUrl', () => {
+  it('asks for the page without its site menu only inside the Google Play app', () => {
+    expect(new URL(legalUrl(IBEXOFT_PRIVACY_PATH, 'profile')).searchParams.has('view')).toBe(false);
+    vi.mocked(isPlayBuild).mockReturnValueOnce(true);
+    expect(new URL(legalUrl(IBEXOFT_PRIVACY_PATH, 'profile')).searchParams.get('view')).toBe('app');
   });
 });

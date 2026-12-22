@@ -4,9 +4,12 @@
 import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { trackAuthEvent } from '../../lib/analytics';
-import { IBEXOFT_CONTACT_PATH, IBEXOFT_PRIVACY_PATH, IBEXOFT_TERMS_PATH, ibexoftUrl } from '../../lib/links';
+import { IBEXOFT_PRIVACY_PATH, IBEXOFT_TERMS_PATH, legalUrl } from '../../lib/links';
+import { SupportLink } from '../OwnLinks';
 import { Icon, Logo } from './icons';
 import { DEFAULT_CATEGORIES } from '../../lib/categories';
+import { getProLink } from '../../lib/checkoutIntent';
+import type { BillingInterval } from '../../lib/plan';
 import { useDevice, useResolvedTheme, getStoredTheme } from './useDevice';
 import { useInstallAction } from './useInstallAction';
 
@@ -16,6 +19,8 @@ interface AuthProps {
   onAuthSuccess: (mode: Mode) => void;
   onBack?: () => void;
   initialMode?: Mode;
+  /** Set when a Get Pro link brought them here: the checkout opens next. */
+  checkoutIntent?: BillingInterval | null;
 }
 
 // small multicolor Google glyph
@@ -30,7 +35,7 @@ function GoogleG() {
   );
 }
 
-export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProps) {
+export function Auth({ onAuthSuccess, onBack, initialMode = 'signin', checkoutIntent }: AuthProps) {
   const device = useDevice();
   const install = useInstallAction();
   const theme = useResolvedTheme(getStoredTheme());
@@ -43,13 +48,22 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProp
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Where Google and the confirmation email send people back to. Someone buying
+  // Pro returns to /get-pro: on a phone with the Google Play app, a link to the
+  // home page can open the app, which has no checkout (lib/checkoutIntent.ts).
+  const returnTo = window.location.origin + (checkoutIntent ? getProLink(checkoutIntent) : '');
+
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     setLoading(true);
     setError('');
     try {
       if (isSignup) {
-        const { error: err } = await supabase.auth.signUp({ email, password });
+        const { error: err } = await supabase.auth.signUp({
+          email,
+          password,
+          ...(checkoutIntent ? { options: { emailRedirectTo: returnTo } } : {}),
+        });
         if (err) throw err;
         // carry the chosen name into local prefs so Profile shows it
         try {
@@ -77,7 +91,7 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProp
     setError('');
     const { error: err } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      options: { redirectTo: returnTo },
     });
     if (err) setError(err.message);
   };
@@ -134,7 +148,13 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProp
               {isSignup ? 'Create your account' : 'Welcome back'}
             </h1>
             <p style={{ color: 'var(--muted)', fontSize: 14, marginBottom: 22 }}>
-              {isSignup ? 'Start your streak today — it’s free.' : 'Pick up where you left off.'}
+              {checkoutIntent
+                ? isSignup
+                  ? 'Create an account to continue to the Pro checkout.'
+                  : 'Sign in to continue to the Pro checkout.'
+                : isSignup
+                  ? 'Start your streak today — it’s free.'
+                  : 'Pick up where you left off.'}
             </p>
             <div className="dw-segment" role="group" aria-label="Sign in or sign up">
               <button
@@ -237,7 +257,7 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProp
             <p style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', marginTop: 16, lineHeight: 1.6 }}>
               Secured by Supabase Auth. By continuing you agree to our{' '}
               <a
-                href={ibexoftUrl(IBEXOFT_TERMS_PATH, 'legal', isSignup ? 'auth-signup' : 'auth-signin')}
+                href={legalUrl(IBEXOFT_TERMS_PATH, isSignup ? 'auth-signup' : 'auth-signin')}
                 target="_blank"
                 rel="noopener"
                 className="dw-inline-link"
@@ -247,7 +267,7 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProp
               </a>{' '}
               &amp;{' '}
               <a
-                href={ibexoftUrl(IBEXOFT_PRIVACY_PATH, 'legal', isSignup ? 'auth-signup' : 'auth-signin')}
+                href={legalUrl(IBEXOFT_PRIVACY_PATH, isSignup ? 'auth-signup' : 'auth-signin')}
                 target="_blank"
                 rel="noopener"
                 className="dw-inline-link"
@@ -259,15 +279,9 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin' }: AuthProp
             </p>
             <p style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', marginTop: 8, lineHeight: 1.6 }}>
               Need help?{' '}
-              <a
-                href={ibexoftUrl(IBEXOFT_CONTACT_PATH, 'support', isSignup ? 'auth-signup' : 'auth-signin')}
-                target="_blank"
-                rel="noopener"
-                className="dw-inline-link"
-              >
+              <SupportLink placement={isSignup ? 'auth-signup' : 'auth-signin'} className="dw-inline-link">
                 Contact support
-                <span className="dw-sr-only"> (opens in a new tab)</span>
-              </a>
+              </SupportLink>
             </p>
             {install.available && (
               <div className="dw-getapp">
