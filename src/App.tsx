@@ -13,7 +13,7 @@ import { AppShell } from './components/dw/AppShell';
 import DeleteAccount from './pages/DeleteAccount';
 import Pricing from './pages/Pricing';
 import CheckoutSuccess from './pages/CheckoutSuccess';
-import { clearIntent, intentFromSearch, readIntent, saveIntent, stripCheckoutParams } from './lib/checkoutIntent';
+import { clearIntent, intentFromUrl, readIntent, saveIntent, stripCheckoutParams } from './lib/checkoutIntent';
 import { proOnSale } from './lib/plan';
 import type { BillingInterval } from './lib/plan';
 import { isPlayBuild } from './lib/playBuild';
@@ -34,7 +34,7 @@ const isSignedOut = async () => !(await supabase.auth.getSession()).data.session
     Google Play app (lib/playBuild.ts). */
 function initialIntent(): BillingInterval | null {
   if (!proOnSale || isPlayBuild()) return null;
-  const asked = intentFromSearch(window.location.search);
+  const asked = intentFromUrl(window.location);
   // Kept across the Google redirect or an email confirmation link.
   if (asked) saveIntent(asked);
   return asked ?? readIntent();
@@ -86,11 +86,11 @@ function App() {
   useEffect(() => {
     // ?auth=signin or ?auth=signup selects which tab the auth screen opens on
     const params = new URLSearchParams(location.search);
-    const authParam = params.get('auth');
+    const authParam = params.get('auth') ?? (intentFromUrl(location) ? 'signup' : null);
     if (authParam === 'signin' || authParam === 'signup') {
       setAuthMode(authParam as AuthMode);
     }
-  }, [location.search]);
+  }, [location]);
 
   const handleAuthSuccess = (mode: AuthMode) => {
     setAppState('app');
@@ -102,15 +102,15 @@ function App() {
 
   // The pricing page links here within the app, after the first render.
   useEffect(() => {
-    if (intentFromSearch(location.search)) setCheckoutIntent(initialIntent());
-  }, [location.search]);
+    if (intentFromUrl(location)) setCheckoutIntent(initialIntent());
+  }, [location]);
 
   /** The checkout was opened or declined: forget the link, so a reload doesn't
       open it again. */
   const finishCheckoutIntent = useCallback(() => {
     clearIntent();
     setCheckoutIntent(null);
-    if (intentFromSearch(window.location.search)) {
+    if (intentFromUrl(window.location)) {
       navigate({ pathname: '/', search: stripCheckoutParams(window.location.search) }, { replace: true });
     }
   }, [navigate]);
@@ -167,7 +167,7 @@ function App() {
         </WinsProvider>
       );
     }
-    return <Auth onAuthSuccess={handleAuthSuccess} initialMode={authMode} forCheckout={!!checkoutIntent} />;
+    return <Auth onAuthSuccess={handleAuthSuccess} initialMode={authMode} checkoutIntent={checkoutIntent} />;
   };
 
   const playBuild = isPlayBuild();

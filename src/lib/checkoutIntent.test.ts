@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearIntent, intentFromSearch, readIntent, saveIntent, stripCheckoutParams } from './checkoutIntent';
+import { clearIntent, getProLink, intentFromUrl, readIntent, saveIntent, stripCheckoutParams } from './checkoutIntent';
 
 beforeEach(() => {
   const store = new Map<string, string>();
@@ -11,16 +11,20 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('intentFromSearch', () => {
+describe('intentFromUrl', () => {
+  const read = (url: string) => intentFromUrl(new URL(url, 'https://dailywins.ibexoft.com'));
+
   it('reads the plan from a Get Pro link, defaulting to yearly', () => {
-    expect(intentFromSearch('?auth=signup&checkout=pro&plan=monthly')).toBe('monthly');
-    expect(intentFromSearch('?auth=signup&checkout=pro&plan=yearly')).toBe('yearly');
-    expect(intentFromSearch('?auth=signin&checkout=pro')).toBe('yearly');
+    expect(read(getProLink('monthly'))).toBe('monthly');
+    expect(read(getProLink('yearly'))).toBe('yearly');
+    expect(read('/get-pro/?utm_source=ibexoft')).toBe('yearly');
+    expect(read('/?auth=signup&checkout=pro&plan=monthly')).toBe('monthly');
   });
 
   it('ignores every other link', () => {
-    expect(intentFromSearch('?auth=signup')).toBeNull();
-    expect(intentFromSearch('?plan=monthly')).toBeNull();
+    expect(read('/?auth=signup')).toBeNull();
+    expect(read('/?plan=monthly')).toBeNull();
+    expect(read('/pricing')).toBeNull();
   });
 });
 

@@ -8,6 +8,8 @@ import { IBEXOFT_PRIVACY_PATH, IBEXOFT_TERMS_PATH, legalUrl } from '../../lib/li
 import { SupportLink } from '../OwnLinks';
 import { Icon, Logo } from './icons';
 import { DEFAULT_CATEGORIES } from '../../lib/categories';
+import { getProLink } from '../../lib/checkoutIntent';
+import type { BillingInterval } from '../../lib/plan';
 import { useDevice, useResolvedTheme, getStoredTheme } from './useDevice';
 import { useInstallAction } from './useInstallAction';
 
@@ -18,7 +20,7 @@ interface AuthProps {
   onBack?: () => void;
   initialMode?: Mode;
   /** Set when a Get Pro link brought them here: the checkout opens next. */
-  forCheckout?: boolean;
+  checkoutIntent?: BillingInterval | null;
 }
 
 // small multicolor Google glyph
@@ -33,7 +35,7 @@ function GoogleG() {
   );
 }
 
-export function Auth({ onAuthSuccess, onBack, initialMode = 'signin', forCheckout }: AuthProps) {
+export function Auth({ onAuthSuccess, onBack, initialMode = 'signin', checkoutIntent }: AuthProps) {
   const device = useDevice();
   const install = useInstallAction();
   const theme = useResolvedTheme(getStoredTheme());
@@ -46,13 +48,22 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin', forCheckou
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Where Google and the confirmation email send people back to. Someone buying
+  // Pro returns to /get-pro: on a phone with the Google Play app, a link to the
+  // home page can open the app, which has no checkout (lib/checkoutIntent.ts).
+  const returnTo = window.location.origin + (checkoutIntent ? getProLink(checkoutIntent) : '');
+
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     setLoading(true);
     setError('');
     try {
       if (isSignup) {
-        const { error: err } = await supabase.auth.signUp({ email, password });
+        const { error: err } = await supabase.auth.signUp({
+          email,
+          password,
+          ...(checkoutIntent ? { options: { emailRedirectTo: returnTo } } : {}),
+        });
         if (err) throw err;
         // carry the chosen name into local prefs so Profile shows it
         try {
@@ -80,7 +91,7 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin', forCheckou
     setError('');
     const { error: err } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      options: { redirectTo: returnTo },
     });
     if (err) setError(err.message);
   };
@@ -137,7 +148,7 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin', forCheckou
               {isSignup ? 'Create your account' : 'Welcome back'}
             </h1>
             <p style={{ color: 'var(--muted)', fontSize: 14, marginBottom: 22 }}>
-              {forCheckout
+              {checkoutIntent
                 ? isSignup
                   ? 'Create an account to continue to the Pro checkout.'
                   : 'Sign in to continue to the Pro checkout.'

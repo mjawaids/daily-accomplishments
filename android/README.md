@@ -53,6 +53,27 @@ fingerprint to the array.
 Check the live file with Google's tester:
 `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://dailywins.ibexoft.com&relation=delegate_permission/common.handle_all_urls`
 
+## Which links the app opens
+
+Android opens links to a verified site in its app. By default that covers every
+page, which would send a Get Pro link to the one place that can't sell. Two rules
+keep those links in the browser:
+
+- **App build, every Android version:** the workflow narrows the link filter to
+  the home page (`/`) and fails if the built app doesn't have that. Installs
+  made before this change still open every link until they update.
+- **`assetlinks.json`, Android 15 and later:** its `dynamic_app_link_components`
+  exclude `/get-pro`, `/pricing`, `/checkout-success` and `?checkout=pro`. This
+  also reaches apps already installed, once the phone fetches the file again.
+  Android 14 and earlier ignore it.
+
+Query strings aren't part of a filter's path, so `/?checkout=pro` still opens the
+app on Android 14 and earlier. Always share `/get-pro` links.
+
+To test on a phone with the app installed, tap a `/get-pro` link in an email and
+on a web page. Both should open the browser, and signing in with Google there
+should come back to the browser.
+
 ## Payments in the Play app
 
 Google Play requires Play Billing for digital purchases made in an app, but
@@ -60,7 +81,7 @@ allows an app to be consumption-only: people use a plan bought elsewhere, and
 the app sells nothing and links to no other checkout. The Play app is
 consumption-only. When the site detects it (`isPlayBuild()`), it hides the
 Pricing link, routes `/pricing` and `/checkout-success` to the app, and ignores
-`?checkout=pro`. Locked features open a sheet that describes Pro with no price,
+Get Pro links. Locked features open a sheet that describes Pro with no price,
 button or link. Legal links ask ibexoft.com for `?view=app`, a version of the
 page without the site menu, support is an email link, and the credits are plain
 text, because Google also counts links to pages that lead to a checkout. A plan

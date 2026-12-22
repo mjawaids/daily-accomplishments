@@ -6,7 +6,7 @@ import { PageFooter } from '../components/PageFooter';
 import { MAX_CATEGORIES } from '../lib/categories';
 import { FREE_HISTORY_DAYS, PRO_PRICES, YEARLY_PER_MONTH, YEARLY_SAVING, proOnSale } from '../lib/plan';
 import { openPaymentLink } from '../lib/paddle';
-import type { BillingInterval } from '../lib/plan';
+import { getProLink } from '../lib/checkoutIntent';
 
 /* Not rendered in the Google Play app (App.tsx, lib/playBuild.ts). List only
    features that exist, and keep this in step with the DailyWins page on
@@ -47,9 +47,6 @@ const FAQ = [
     a: 'Paddle, the Merchant of Record, handles checkout, tax and receipts. It accepts major cards and other methods available in your country.',
   },
 ];
-
-/** Handled by App.tsx: signs the visitor in if needed, then opens the checkout. */
-const checkoutLink = (interval: BillingInterval) => `/?auth=signup&checkout=pro&plan=${interval}`;
 
 function Features({ items, tick }: { items: string[]; tick: string }) {
   return (
@@ -115,13 +112,13 @@ const Pricing: React.FC = () => {
               {proOnSale ? (
                 <div className="mt-auto space-y-3">
                   <Link
-                    to={checkoutLink('yearly')}
+                    to={getProLink('yearly')}
                     className="block w-full py-3 px-6 text-center bg-white text-blue-700 rounded-xl font-semibold hover:bg-blue-50 transition-colors"
                   >
                     Get Pro yearly
                   </Link>
                   <Link
-                    to={checkoutLink('monthly')}
+                    to={getProLink('monthly')}
                     className="block w-full py-3 px-6 text-center border border-white text-white rounded-xl font-semibold hover:bg-blue-800 transition-colors"
                   >
                     Get Pro monthly

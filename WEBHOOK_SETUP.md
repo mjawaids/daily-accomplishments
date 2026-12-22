@@ -26,12 +26,15 @@ Signed-in users can read their own row and change nothing.
 ### Get Pro links
 
 ```
-https://dailywins.ibexoft.com/?auth=signup&checkout=pro&plan=yearly
-https://dailywins.ibexoft.com/?auth=signup&checkout=pro&plan=monthly
+https://dailywins.ibexoft.com/get-pro?plan=yearly
+https://dailywins.ibexoft.com/get-pro?plan=monthly
 ```
 
 Someone already signed in goes straight to the checkout. Without `plan`, the
-link means yearly. The Google Play app ignores them.
+link means yearly. Use this path, not the home page with parameters: the Google
+Play app opens links to the home page but leaves `/get-pro` to the browser, so
+people who have the app can still buy
+([android/README.md](android/README.md#which-links-the-app-opens)).
 
 ### The launch switch
 
@@ -64,7 +67,14 @@ secrets.
    - Events: every `subscription.*` event. Others are ignored.
    - Copy its secret key.
 
-### 2. Netlify
+### 2. Supabase
+
+Under **Authentication > URL Configuration > Redirect URLs**, add
+`https://dailywins.ibexoft.com/get-pro**`. Google sign-in and confirmation emails
+then return to the checkout. Without it they return to the home page, which on a
+phone with the Google Play app can open the app instead.
+
+### 3. Netlify
 
 Set these in the site's environment variables, then redeploy (GitHub > Actions >
 Deploy > Run workflow).

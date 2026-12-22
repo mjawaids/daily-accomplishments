@@ -25,7 +25,7 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 
 ### 📱 Progressive Web App
 - **Installable** — Full web manifest + multi-resolution favicons/icons; installs as a native-like app on mobile and desktop. An **Install app** button appears on the sign-in screen, in the desktop sidebar, in the mobile Timeline header and in Profile whenever this device can install: in Chrome, Edge and Samsung Internet it opens the browser's install dialog; on iPhone/iPad and in Safari 17+ on macOS (which have no install API) it shows the Add to Home Screen / Add to Dock steps. It hides once the app is installed, and in browsers with no install path (Firefox).
-- **Google Play app** — The Android app on Google Play (`com.ibexoft.dailywins`) is a Trusted Web Activity that opens this site full screen, built by Bubblewrap in `.github/workflows/android.yml` from `android/twa-manifest.json`. It is consumption-only: inside it the Pricing link, `/pricing`, `/checkout-success` and `?checkout=pro` are hidden or ignored, locked features open a sheet that describes Pro without a price or link, and links to our own sites become an email address, plain text or a version of the page without its site menu (`src/lib/playBuild.ts`), as Google Play's Payments policy requires without Play Billing. See [android/README.md](android/README.md).
+- **Google Play app** — The Android app on Google Play (`com.ibexoft.dailywins`) is a Trusted Web Activity that opens this site full screen, built by Bubblewrap in `.github/workflows/android.yml` from `android/twa-manifest.json`. It is consumption-only: inside it the Pricing link, `/pricing`, `/checkout-success` and Get Pro links are hidden or ignored, locked features open a sheet that describes Pro without a price or link, and links to our own sites become an email address, plain text or a version of the page without its site menu (`src/lib/playBuild.ts`), as Google Play's Payments policy requires without Play Billing. See [android/README.md](android/README.md).
 - **Offline-first** — Works fully offline using IndexedDB; changes apply optimistically. A small status pill says when you're offline and how many changes are waiting to sync, with a Sync now button once you're back.
 - **Background sync** — Pending offline changes sync automatically when you reconnect.
 - **Update prompt** — When a new version is deployed, a banner offers a Reload button (see [Updates and caching](#7-updates-and-caching)).
@@ -101,7 +101,7 @@ Apply the SQL in `supabase/migrations/` to your project (via the Supabase SQL ed
 ### 4. Enable Google sign-in (optional)
 1. Create an OAuth client in Google Cloud Console (Web application) with redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`.
 2. In Supabase → Authentication → Providers → Google, paste the Client ID/Secret.
-3. Add your app origins (e.g. `http://localhost:5173` and production URL) under Authentication → URL Configuration.
+3. Add your app origins (e.g. `http://localhost:5173` and production URL) under Authentication → URL Configuration. If you sell Pro, also add `<production URL>/get-pro**` (see [WEBHOOK_SETUP.md](WEBHOOK_SETUP.md)).
 
 ### 5. Push reminders (optional)
 
@@ -230,7 +230,7 @@ daily-accomplishments/
 │   └── README.md                  # Building, signing, assetlinks and the no-checkout rule
 ├── public/
 │   ├── manifest.json              # PWA manifest
-│   ├── .well-known/assetlinks.json # Digital Asset Links: lets the Play app open full screen
+│   ├── .well-known/assetlinks.json # Digital Asset Links: lets the Play app open full screen; keeps Get Pro links out of it
 │   ├── sw-legacy-cleanup.js       # Deletes pre-Workbox caches (imported by the generated SW)
 │   ├── onesignal/                 # OneSignal service worker
 │   ├── favicon.svg / .ico         # Brand favicons (all devices)

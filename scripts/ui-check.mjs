@@ -155,7 +155,7 @@ const signedIn = [
     // A Get Pro link opened by someone signed in. Paddle is blocked here, so
     // this shows the checkout failing to open.
     name: 'getpro',
-    path: '/?auth=signup&checkout=pro&plan=monthly',
+    path: '/get-pro?plan=monthly',
     ready: SIGNED_IN_READY,
     go: async (p, _vp, { scenario }) => {
       if (scenario !== 'free') return false;

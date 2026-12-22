@@ -1,6 +1,17 @@
 [
   {
     "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation_extensions": {
+      "delegate_permission/common.handle_all_urls": {
+        "dynamic_app_link_components": [
+          { "/": "/get-pro*", "exclude": true },
+          { "/": "/pricing*", "exclude": true },
+          { "/": "/checkout-success*", "exclude": true },
+          { "?": { "checkout": "pro" }, "exclude": true },
+          { "/": "*" }
+        ]
+      }
+    },
     "target": {
       "namespace": "android_app",
       "package_name": "com.ibexoft.dailywins",
