@@ -6,7 +6,7 @@ the website only. The Google Play app shows no prices and no way to buy (see
 
 ## How it works
 
-1. **Get Pro.** A locked feature, the plan card in Profile, `/pricing` or a Get
+1. **Get Pro.** A locked feature, the plan card in Profile or a Get
    Pro link leads to the checkout. Someone who isn't signed in signs in first;
    the chosen plan is kept in this browser for an hour
    (`src/lib/checkoutIntent.ts`).
@@ -41,8 +41,8 @@ people who have the app can still buy
 Free limits and buy buttons appear only in a build that has
 `VITE_PADDLE_CLIENT_TOKEN`, `VITE_PADDLE_PRICE_PRO_MONTHLY` and
 `VITE_PADDLE_PRICE_PRO_YEARLY` (`proOnSale` in `src/lib/plan.ts`). Without all
-three, every feature is open to everyone and `/pricing` shows the prices with
-"Available soon" instead of the buttons.
+three, every feature is open to everyone and Get Pro links lead
+to a normal sign-up.
 These are read when the site is built, so changing one needs a redeploy.
 
 ## Setup
@@ -61,7 +61,7 @@ secrets.
 3. **Checkout > Checkout settings**: Paddle needs a default payment link before any
    checkout works, and uses it in its emails about updating a card. It is shared
    by every product in the account. If one is set already, keep it. If not, use
-   `https://dailywins.ibexoft.com/pricing`, which opens those links.
+   `https://dailywins.ibexoft.com/pay`, which opens those links for any product.
 4. **Developer tools > Authentication**: create a client-side token (`live_...`).
 5. **Developer tools > Notifications**: add a webhook destination.
    - URL: `https://dailywins.ibexoft.com/.netlify/functions/paddle-webhook`
@@ -116,7 +116,7 @@ The rules are in `netlify/lib/paddle.ts`, with tests beside it.
 
 ## Testing
 
-1. With the sandbox variables set, open `/pricing`, choose a plan and pay with a
+1. With the sandbox variables set, open `/get-pro` and pay with a
    [test card](https://developer.paddle.com/concepts/payment-methods/credit-debit-card#test-payment-method).
 2. `/checkout-success` should say "You have Pro" within seconds, and Profile
    should show the renewal date.

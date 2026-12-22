@@ -48,10 +48,13 @@ function loadPaddle(): Promise<PaddleGlobal> {
   return ready;
 }
 
-/** Payment links in Paddle's emails (such as updating a card) open /pricing with
-    `?_ptxn=<transaction>`. Paddle.js opens that checkout by itself once loaded. */
-export async function openPaymentLink(search: string): Promise<void> {
-  if (new URLSearchParams(search).has('_ptxn')) await loadPaddle();
+/** For /pay, where Paddle's emails link with `?_ptxn=<transaction>`. Paddle.js
+    opens that checkout by itself once loaded. False when there is no
+    transaction to pay. */
+export async function openPaymentLink(search: string): Promise<boolean> {
+  if (!new URLSearchParams(search).get('_ptxn')) return false;
+  await loadPaddle();
+  return true;
 }
 
 /** Opens the Pro checkout over the page. Paddle copies customData onto the

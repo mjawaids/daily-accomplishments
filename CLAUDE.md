@@ -20,8 +20,8 @@ check must not report new serious or critical accessibility issues. The
 non-negotiables:
 
 - Style the app with the tokens in `src/styles/dailywins.css`, not literal
-  colors or fonts. Tailwind is only for the pricing and checkout pages in
-  `src/pages`.
+  colors or fonts. Tailwind is only for the CSS
+  reset and the loading screen in `src/App.tsx`.
 - WCAG 2.2 AA contrast in light and dark and in every accent. Touch targets of
   at least 44px. A visible `:focus-visible` style. An `aria-label` on every
   icon-only button.

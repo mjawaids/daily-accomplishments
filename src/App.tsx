@@ -1,6 +1,6 @@
 import { useCallback, useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Routes, Route } from 'react-router-dom';
+import { Navigate, Routes, Route } from 'react-router-dom';
 import { supabase } from './lib/supabase';
 import { clearPushAliasIfStale, logoutPush } from './lib/onesignal';
 import { UpdateBanner } from './components/UpdateBanner';
@@ -11,9 +11,9 @@ import { hasOnboarded, isFreshSignup, markOnboarded } from './lib/onboarding';
 import { WinsProvider } from './components/dw/WinsProvider';
 import { AppShell } from './components/dw/AppShell';
 import DeleteAccount from './pages/DeleteAccount';
-import Pricing from './pages/Pricing';
+import Pay from './pages/Pay';
 import CheckoutSuccess from './pages/CheckoutSuccess';
-import { clearIntent, intentFromUrl, readIntent, saveIntent, stripCheckoutParams } from './lib/checkoutIntent';
+import { GET_PRO_PATH, clearIntent, intentFromUrl, readIntent, saveIntent, stripCheckoutParams } from './lib/checkoutIntent';
 import { proOnSale } from './lib/plan';
 import type { BillingInterval } from './lib/plan';
 import { isPlayBuild } from './lib/playBuild';
@@ -39,6 +39,9 @@ function initialIntent(): BillingInterval | null {
   if (asked) saveIntent(asked);
   return asked ?? readIntent();
 }
+
+const oldPricingTarget = (search: string) =>
+  new URLSearchParams(search).has('_ptxn') ? `/pay${search}` : GET_PRO_PATH;
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -100,7 +103,7 @@ function App() {
     }
   };
 
-  // The pricing page links here within the app, after the first render.
+  // The old pricing address redirects here within the app, after the first render.
   useEffect(() => {
     if (intentFromUrl(location)) setCheckoutIntent(initialIntent());
   }, [location]);
@@ -167,7 +170,10 @@ function App() {
         </WinsProvider>
       );
     }
-    return <Auth onAuthSuccess={handleAuthSuccess} initialMode={authMode} checkoutIntent={checkoutIntent} />;
+    // Keyed: a redirect can choose the tab after the screen is already up.
+    return (
+      <Auth key={authMode} onAuthSuccess={handleAuthSuccess} initialMode={authMode} checkoutIntent={checkoutIntent} />
+    );
   };
 
   const playBuild = isPlayBuild();
@@ -178,9 +184,13 @@ function App() {
       <Routes>
         <Route path="/" element={renderHome()} />
         <Route path="/delete-account" element={<DeleteAccount />} />
-        {/* The Google Play app is consumption-only, so its pricing and checkout
-            routes fall through to the app itself (lib/playBuild.ts). */}
-        <Route path="/pricing" element={playBuild ? renderHome() : <Pricing />} />
+        {/* The Google Play app is consumption-only, so its payment routes
+            fall through to the app itself (lib/playBuild.ts). */}
+        <Route path="/pay" element={playBuild ? renderHome() : <Pay />} />
+        {/* The pricing page has moved to ibexoft.com. Until that page is public,
+            old links go to the sign-up that leads to the checkout. Payment
+            links (?_ptxn=) go to the page that opens them. */}
+        <Route path="/pricing" element={playBuild ? renderHome() : <Navigate to={oldPricingTarget(location.search)} replace />} />
         <Route path="/checkout-success" element={playBuild ? renderHome() : <CheckoutSuccess />} />
         <Route path="*" element={renderHome()} />
       </Routes>

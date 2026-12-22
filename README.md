@@ -25,7 +25,7 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 
 ### 📱 Progressive Web App
 - **Installable** — Full web manifest + multi-resolution favicons/icons; installs as a native-like app on mobile and desktop. An **Install app** button appears on the sign-in screen, in the desktop sidebar, in the mobile Timeline header and in Profile whenever this device can install: in Chrome, Edge and Samsung Internet it opens the browser's install dialog; on iPhone/iPad and in Safari 17+ on macOS (which have no install API) it shows the Add to Home Screen / Add to Dock steps. It hides once the app is installed, and in browsers with no install path (Firefox).
-- **Google Play app** — The Android app on Google Play (`com.ibexoft.dailywins`) is a Trusted Web Activity that opens this site full screen, built by Bubblewrap in `.github/workflows/android.yml` from `android/twa-manifest.json`. It is consumption-only: inside it the Pricing link, `/pricing`, `/checkout-success` and Get Pro links are hidden or ignored, locked features open a sheet that describes Pro without a price or link, and links to our own sites become an email address, plain text or a version of the page without its site menu (`src/lib/playBuild.ts`), as Google Play's Payments policy requires without Play Billing. See [android/README.md](android/README.md).
+- **Google Play app** — The Android app on Google Play (`com.ibexoft.dailywins`) is a Trusted Web Activity that opens this site full screen, built by Bubblewrap in `.github/workflows/android.yml` from `android/twa-manifest.json`. It is consumption-only: inside it the payment pages (`/pay`, `/checkout-success`) and Get Pro links are hidden or ignored, locked features open a sheet that describes Pro without a price or link, and links to our own sites become an email address, plain text or a version of the page without its site menu (`src/lib/playBuild.ts`), as Google Play's Payments policy requires without Play Billing. See [android/README.md](android/README.md).
 - **Offline-first** — Works fully offline using IndexedDB; changes apply optimistically. A small status pill says when you're offline and how many changes are waiting to sync, with a Sync now button once you're back.
 - **Background sync** — Pending offline changes sync automatically when you reconnect.
 - **Update prompt** — When a new version is deployed, a banner offers a Reload button (see [Updates and caching](#7-updates-and-caching)).
@@ -33,8 +33,8 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 
 ### 🔐 Authentication & Data
 - **Email/password + Google** — Supabase Auth with email/password and **Continue with Google** (OAuth). Same-email accounts are linked automatically by Supabase.
-- **Legal pages** — DailyWins has no legal pages of its own. The sign-in screen and the page footer link to the Ibexoft [Privacy Policy](https://ibexoft.com/privacy-policy/), [Terms & Conditions](https://ibexoft.com/terms-and-conditions/) and [Refund Policy](https://ibexoft.com/refund-policy/), which cover every Ibexoft product, opening in a new tab. The old `/privacy`, `/terms` and `/refund` paths 301-redirect there (`netlify.toml`).
-- **Support link** — (In the Google Play app these are an email link and plain text.) The sign-in/sign-up screen, the Profile screen's Help section (**Contact support**) the footer of the pricing page and the account deletion page link to the [Ibexoft contact page](https://ibexoft.com/contact/), opening in a new tab. Every link to our own sites — ibexoft.com (support and the "Powered by Ibexoft" credit) and jawaid.dev (the "Developed by Jawaid" credit) — is built by `src/lib/links.ts` with `utm_source=dailywins`, `utm_medium=referral`, `utm_campaign=support|legal|credit` and `utm_content` set to where the link sits (`auth-signin`, `auth-signup`, `profile`, `timeline`, `page-footer`), and keeps the referrer (`rel="noopener"`, no `noreferrer`) so those sites' analytics can attribute the visit.
+- **Legal pages** — DailyWins has no legal pages of its own. The sign-in screen, the Pro sheet and the account deletion page link to the Ibexoft [Privacy Policy](https://ibexoft.com/privacy-policy/), [Terms & Conditions](https://ibexoft.com/terms-and-conditions/) and [Refund Policy](https://ibexoft.com/refund-policy/), which cover every Ibexoft product, opening in a new tab. The old `/privacy`, `/terms` and `/refund` paths 301-redirect there (`netlify.toml`).
+- **Support link** — (In the Google Play app these are an email link and plain text.) The sign-in/sign-up screen, the Profile screen's Help section (**Contact support**) and the account deletion page link to the [Ibexoft contact page](https://ibexoft.com/contact/), opening in a new tab. Every link to our own sites — ibexoft.com (support and the "Powered by Ibexoft" credit) and jawaid.dev (the "Developed by Jawaid" credit) — is built by `src/lib/links.ts` with `utm_source=dailywins`, `utm_medium=referral`, `utm_campaign=support|legal|credit` and `utm_content` set to where the link sits (`auth-signin`, `auth-signup`, `profile`, `timeline`, `page-footer`), and keeps the referrer (`rel="noopener"`, no `noreferrer`) so those sites' analytics can attribute the visit.
 - **Google profile** — Uses your Google display name and avatar when signed in with Google.
 - **Account deletion** — Profile → Account & data → **Delete account** opens `/delete-account`, a public page styled with the app's design system that explains how to request deletion of the account and all its data (email from the sign-in address; completed within 30 days) and what Paddle keeps. Google Play requires this page for apps with sign-up. "Delete all wins" in Profile removes wins immediately.
 - **Row Level Security** — Every win is private to its owner, enforced at the database level.
@@ -42,15 +42,15 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 
 ### 📈 Analytics & Billing
 - **Google Analytics** (optional) — Page views, auth events, win add/edit/delete, connectivity, the PWA install funnel, and intro tour opens/completions/closes.
-- **Free and Pro** (optional) — Free has unlimited logging, streaks, reminders, the four starting categories, basic insights and the last 30 days of wins; older wins are kept and counted, not shown. Pro ($7.99 a month or $59.99 a year) adds the full history, search and filters, full insights and adding categories. Sold on the website through Paddle: a `/pricing` page, a Pro sheet opened by locked features, Get Pro links, and a Netlify webhook function that keeps `profiles` up to date. Limits apply only when the Paddle variables are set; without them every feature is open. The limits are applied in the app (`src/lib/plan.ts`), while the plan itself can only be written by the server. See [WEBHOOK_SETUP.md](WEBHOOK_SETUP.md).
+- **Free and Pro** (optional) — Free has unlimited logging, streaks, reminders, the four starting categories, basic insights and the last 30 days of wins; older wins are kept and counted, not shown. Pro ($7.99 a month or $59.99 a year) adds the full history, search and filters, full insights and adding categories. Sold on the website through Paddle: a Pro sheet opened by locked features, Get Pro links, and a Netlify webhook function that keeps `profiles` up to date. Limits apply only when the Paddle variables are set; without them every feature is open. The limits are applied in the app (`src/lib/plan.ts`), while the plan itself can only be written by the server. Prices for visitors belong on ibexoft.com; the old `/pricing` address leads to sign-up. See [WEBHOOK_SETUP.md](WEBHOOK_SETUP.md).
 
 ## 🏗️ Tech Stack
 
 - **React 18** + **TypeScript** + **Vite**
-- **Custom CSS design system** (`dailywins.css`) for the app UI; **Tailwind CSS** for the pricing and checkout pages
+- **Custom CSS design system** (`dailywins.css`) for all screens; **Tailwind CSS** only for its base reset and the loading screen
 - **Supabase** — Auth (email/password + Google OAuth) and PostgreSQL with Row Level Security
 - **IndexedDB** + **Service Worker** — offline storage, caching, and background sync
-- **react-router-dom** — pricing, checkout and account deletion routes
+- **react-router-dom** — payment and account deletion routes
 - **Paddle** + **Netlify Functions** — subscriptions (optional); a scheduled Netlify Function also sends push reminders
 - **OneSignal** — web push (optional)
 - **vite-plugin-pwa** (Workbox) — service worker generation
@@ -214,7 +214,7 @@ npm run ui:check # screenshot screens (phone/desktop × light/dark) to ui-shots/
 npm run typecheck:ui-check    # typecheck the ui:check fixtures against the database types
 ```
 
-`ui:check` starts its own Vite dev server and uses Playwright's Chromium (run `npx playwright install chromium` once locally). It covers the signed-out screens (auth, with and without the install button, pricing, account deletion) and the signed-in ones (timeline, insights, profile, the add-win sheet, search and filters, the category editor, the reminder and install prompts, the Add to Home Screen steps, the update banner, the intro tour, logging a win, the Pro sheet on the web and in the Google Play app, and a Get Pro link). Screens that scroll also get a `-full.png` covering the whole scroll area. Signed-in screens run against a fake Supabase inside the browser, fed by fixture scenarios in `scripts/ui-check/scenarios.mjs` (`default`, `free`, `empty`, `busy`, `error`, `offline`), so no account or secret is needed and the check never contacts a real Supabase project. It exits non-zero on serious or critical accessibility violations or on a Supabase call the fake can't answer. Options: `--only=timeline,add` limits screens, `--scenario=empty,busy` (or `all`) picks data, `--accent=forest` (or `all`) renders another brand accent, `--no-axe` skips the scan.
+`ui:check` starts its own Vite dev server and uses Playwright's Chromium (run `npx playwright install chromium` once locally). It covers the signed-out screens (auth, with and without the install button, payment pages, account deletion) and the signed-in ones (timeline, insights, profile, the add-win sheet, search and filters, the category editor, the reminder and install prompts, the Add to Home Screen steps, the update banner, the intro tour, logging a win, the Pro sheet on the web and in the Google Play app, and a Get Pro link). Screens that scroll also get a `-full.png` covering the whole scroll area. Signed-in screens run against a fake Supabase inside the browser, fed by fixture scenarios in `scripts/ui-check/scenarios.mjs` (`default`, `free`, `empty`, `busy`, `error`, `offline`), so no account or secret is needed and the check never contacts a real Supabase project. It exits non-zero on serious or critical accessibility violations or on a Supabase call the fake can't answer. Options: `--only=timeline,add` limits screens, `--scenario=empty,busy` (or `all`) picks data, `--accent=forest` (or `all`) renders another brand accent, `--no-axe` skips the scan.
 
 ## 📁 Project Structure
 
@@ -247,6 +247,7 @@ daily-accomplishments/
 │   │   │   ├── screens.tsx        # Timeline (search/filter) + Insights
 │   │   │   ├── screens2.tsx       # Profile + Empty
 │   │   │   ├── CategorySheet.tsx  # Add / edit / delete categories
+│   │   │   ├── StatusPage.tsx     # One-message page (payment pages)
 │   │   │   ├── ProSheet.tsx       # What Pro adds, prices, checkout (no prices in the Play app)
 │   │   │   ├── PushPrompt.tsx     # One-time push reminder opt-in
 │   │   │   ├── InstallSteps.tsx   # Add to Home Screen / Add to Dock steps sheet
@@ -259,9 +260,7 @@ daily-accomplishments/
 │   │   ├── InstallPrompt.tsx      # One-time PWA install nudge (Chromium)
 │   │   ├── UpdateBanner.tsx       # "A new version is ready" reload banner
 │   │   ├── OwnLinks.tsx           # Support and credit links (safe in the Play app)
-│   │   ├── OfflineIndicator.tsx   # Offline / pending-sync status pill (mounted in AppShell)
-│   │   └── PageHeader / PageFooter / ThemeToggle.tsx  # Pricing and checkout pages
-│   ├── hooks/useTheme.ts
+│   │   └── OfflineIndicator.tsx   # Offline / pending-sync status pill (mounted in AppShell)
 │   ├── lib/
 │   │   ├── supabase.ts            # Supabase client + types
 │   │   ├── offline.ts             # IndexedDB offline manager + sync
@@ -277,7 +276,7 @@ daily-accomplishments/
 │   │   ├── plan.ts                # Free and Pro: limits, prices, the account's plan
 │   │   ├── checkoutIntent.ts      # Get Pro links, kept across sign-in
 │   │   └── paddle.ts              # Opens the Paddle checkout (optional)
-│   ├── pages/                     # Pricing, checkout success, account deletion
+│   ├── pages/                     # Payment links (/pay), checkout success, account deletion
 │   ├── styles/dailywins.css       # Design tokens + component styles
 │   ├── App.tsx                    # Routing + auth/onboarding flow
 │   └── main.tsx                   # Entry point
