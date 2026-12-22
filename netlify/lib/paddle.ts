@@ -56,15 +56,16 @@ export interface ProfileUpdate {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The profile a subscription event leads to, or why it is not ours to handle.
-    The Paddle account also sells other Ibexoft products, and every webhook
-    destination gets all of their events, so the price ID has to match. */
-export function profileUpdate(event: PaddleEvent, proPriceIds: string[]): ProfileUpdate | { skip: string } {
+/** Whether the subscription is for one of the Pro prices on sale now. */
+export function hasProPrice(event: PaddleEvent, proPriceIds: string[]): boolean {
+  return !!event.data.items?.some((i) => i.price?.id && proPriceIds.includes(i.price.id));
+}
+
+/** The profile a subscription event leads to, or why it is not one to handle.
+    It may still be another product's: see `isOurs`. */
+export function profileUpdate(event: PaddleEvent): ProfileUpdate | { skip: string } {
   if (!event.event_type.startsWith('subscription.')) return { skip: 'not a subscription event' };
   const sub = event.data;
-  if (!sub.items?.some((i) => i.price?.id && proPriceIds.includes(i.price.id))) {
-    return { skip: 'not a DailyWins Pro price' };
-  }
   const userId = sub.custom_data?.userId;
   if (typeof userId !== 'string' || !UUID.test(userId)) return { skip: 'no userId in custom_data' };
 
@@ -96,14 +97,22 @@ export interface StoredProfile {
   paddle_event_at: string | null;
 }
 
+/** The Paddle account also sells other Ibexoft products, and every webhook
+    destination gets all of their events, so the price ID has to match. A
+    subscription already on the profile stays ours whatever its price: after a
+    price change, earlier subscribers keep the old price ID, and their
+    cancellations still have to turn Pro off. */
+export function isOurs(stored: StoredProfile | null, next: ProfileUpdate, proPrice: boolean): boolean {
+  return proPrice || stored?.paddle_subscription_id === next.paddle_subscription_id;
+}
+
 /** Whether `next` should replace what is stored. */
 export function shouldApply(stored: StoredProfile | null, next: ProfileUpdate): boolean {
   if (!stored?.paddle_subscription_id) return true;
-  if (stored.paddle_subscription_id === next.paddle_subscription_id) {
-    return !stored.paddle_event_at || Date.parse(stored.paddle_event_at) <= Date.parse(next.paddle_event_at);
-  }
-  // A different subscription: the end of an old one must not switch off a
-  // newer one that is still paid for.
+  const notOlder = !stored.paddle_event_at || Date.parse(stored.paddle_event_at) <= Date.parse(next.paddle_event_at);
+  if (stored.paddle_subscription_id === next.paddle_subscription_id) return notOlder;
+  // A different subscription: neither the end of an old one nor a late event
+  // from it may replace a newer one that is still paid for.
   const storedLive = stored.subscription_status === 'active' || stored.subscription_status === 'past_due';
-  return next.subscription_plan === 'pro' || !storedLive;
+  return !storedLive || (next.subscription_plan === 'pro' && notOlder);
 }

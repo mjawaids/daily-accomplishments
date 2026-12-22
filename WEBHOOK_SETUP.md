@@ -38,10 +38,11 @@ people who have the app can still buy
 
 ### The launch switch
 
-Free limits, prices and buy buttons appear only in a build that has
+Free limits and buy buttons appear only in a build that has
 `VITE_PADDLE_CLIENT_TOKEN`, `VITE_PADDLE_PRICE_PRO_MONTHLY` and
 `VITE_PADDLE_PRICE_PRO_YEARLY` (`proOnSale` in `src/lib/plan.ts`). Without all
-three, every feature is open to everyone and `/pricing` says "Available soon".
+three, every feature is open to everyone and `/pricing` shows the prices with
+"Available soon" instead of the buttons.
 These are read when the site is built, so changing one needs a redeploy.
 
 ## Setup
@@ -102,7 +103,9 @@ site.
 | `canceled`, `paused` | `cancelled` | Free |
 
 - Subscriptions for any other price are ignored, because the Paddle account sells
-  other products too.
+  other products too. One already recorded on an account is followed whatever its
+  price, so you can put new price IDs in Netlify without losing track of earlier
+  subscribers.
 - Events can arrive out of order. One older than the last one applied
   (`paddle_event_at`) is ignored, and the end of an old subscription doesn't turn
   off a newer one.

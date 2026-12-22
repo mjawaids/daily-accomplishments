@@ -286,6 +286,7 @@ daily-accomplishments/
 │   ├── evening-reminder.ts        # Scheduled (every 15 min) push reminder sender
 │   └── paddle-webhook.ts          # Paddle subscription webhook (optional)
 ├── netlify/lib/paddle.ts          # Webhook signature check and event-to-plan rules
+├── netlify/lib/*.test.ts          # Webhook tests (kept out of functions/, where every file is deployed)
 ├── scripts/
 │   ├── check-build-env.mjs        # Fails the Netlify build if required VITE_* vars are missing
 │   ├── ui-check.mjs               # npm run ui:check: screenshots + axe accessibility scan

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { profileUpdate, shouldApply, verifySignature } from './paddle';
+import { hasProPrice, isOurs, profileUpdate, shouldApply, verifySignature } from './paddle';
 import type { PaddleEvent, ProfileUpdate } from './paddle';
 
 const SECRET = 'pdl_ntfset_test';
@@ -43,7 +43,7 @@ const event = (data: Partial<PaddleEvent['data']> = {}, rest: Partial<PaddleEven
   },
   ...rest,
 });
-const update = (e: PaddleEvent) => profileUpdate(e, ['pri_month', 'pri_year']) as ProfileUpdate;
+const update = (e: PaddleEvent) => profileUpdate(e) as ProfileUpdate;
 
 describe('profileUpdate', () => {
   it('turns Pro on for an active subscription', () => {
@@ -73,17 +73,32 @@ describe('profileUpdate', () => {
     }
   });
 
-  it("skips other products' events, other event types and unknown users", () => {
-    expect(update(event({ items: [{ price: { id: 'pri_other_product' } }] }))).toHaveProperty('skip');
+  it('skips other event types and unknown users', () => {
     expect(update(event({}, { event_type: 'transaction.completed' }))).toHaveProperty('skip');
     expect(update(event({ custom_data: null }))).toHaveProperty('skip');
     expect(update(event({ custom_data: { userId: 'nope' } }))).toHaveProperty('skip');
   });
 });
 
-describe('shouldApply', () => {
-  const stored = { subscription_status: 'active', paddle_subscription_id: 'sub_1', paddle_event_at: '2026-12-22T10:00:00Z' };
+const stored = { subscription_status: 'active', paddle_subscription_id: 'sub_1', paddle_event_at: '2026-12-22T10:00:00Z' };
 
+describe('isOurs', () => {
+  const PRICES = ['pri_month', 'pri_year'];
+  const ours = (e: PaddleEvent, row: typeof stored | null) => isOurs(row, update(e), hasProPrice(e, PRICES));
+  const otherPrice = { items: [{ price: { id: 'pri_other' } }] };
+
+  it("ignores other products' subscriptions", () => {
+    expect(ours(event(), null)).toBe(true);
+    expect(ours(event(otherPrice), null)).toBe(false);
+    expect(ours(event({ ...otherPrice, id: 'sub_9' }), stored)).toBe(false);
+  });
+
+  it('keeps following a subscriber whose price is no longer on sale', () => {
+    expect(ours(event({ ...otherPrice, status: 'canceled' }), stored)).toBe(true);
+  });
+});
+
+describe('shouldApply', () => {
   it('ignores events delivered out of order', () => {
     expect(shouldApply(stored, update(event({}, { occurred_at: '2026-12-22T09:59:00Z' })))).toBe(false);
     expect(shouldApply(stored, update(event({}, { occurred_at: '2026-12-22T10:01:00Z' })))).toBe(true);
@@ -94,5 +109,7 @@ describe('shouldApply', () => {
     const later = { occurred_at: '2026-12-23T00:00:00Z' };
     expect(shouldApply(stored, update(event({ id: 'sub_0', status: 'canceled' }, later)))).toBe(false);
     expect(shouldApply(stored, update(event({ id: 'sub_2' }, later)))).toBe(true);
+    const late = { occurred_at: '2026-12-01T00:00:00Z' };
+    expect(shouldApply(stored, update(event({ id: 'sub_0' }, late)))).toBe(false);
   });
 });
