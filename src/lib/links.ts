@@ -16,6 +16,7 @@ export type LinkPlacement =
   | 'auth-signup'
   | 'profile'
   | 'timeline'
+  | 'pro-sheet'
   | 'page-footer';
 
 export const IBEXOFT_CONTACT_PATH = '/contact/';

@@ -39,7 +39,7 @@ export function useResolvedTheme(theme: Theme): 'light' | 'dark' {
     return () => mq.removeEventListener('change', fn);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme]);
-  // keep the document in sync so Tailwind marketing pages match the app theme
+  // keep the document in sync so the loading screen (Tailwind) matches the app theme
   useEffect(() => {
     const root = document.documentElement;
     if (resolved === 'dark') root.classList.add('dark');

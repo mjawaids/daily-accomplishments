@@ -37,7 +37,7 @@ drift to the user rather than silently picking one.
 ## When to use Claude Design first
 
 - **New screen, new flow, or a visual redesign** (Insights charts, onboarding,
-  a pricing page, a new sheet): mock it up first in Claude Design, on the
+  a new sheet): mock it up first in Claude Design, on the
   DailyWins design system, so the user can react to it before code exists. You
   can start one with the Artifact tool (`action: "quickstart"`,
   `intent: "design"`), or the user can do it at claude.ai. Port the approved
@@ -73,7 +73,8 @@ drift to the user rather than silently picking one.
 
 ### About the check
 
-- Screens: `signin`, `signup`, `pricing`, `delete-account`,
+- Screens: `signin`, `signup`, `paid`
+  (after checkout, signed out), `delete-account`,
   `getapp` (sign-in with its install button showing) (signed out), and
   `timeline`, `insights`, `profile`, `add` (the add-win sheet), `search`
   (search and filters open, one category picked), `category` (the category
@@ -110,10 +111,8 @@ drift to the user rather than silently picking one.
   from them, not the typefaces.
 - The check reported no serious or critical issues after the September 2026
   UI/UX audit. Treat any it reports now as caused by your change. Still open
-  from that audit, deliberately: the Pricing and checkout pages use a
-  separate Tailwind look (blue/purple) that drifts from
-  the brand, and the auth brand panel puts white text on the accent to
-  accent-2 gradient. Both wait on a Claude Design pass.
+  from that audit, deliberately: the auth brand panel puts white text on the
+  accent to accent-2 gradient. That waits on a Claude Design pass.
 
 ## Checklist
 

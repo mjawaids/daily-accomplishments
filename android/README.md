@@ -80,7 +80,7 @@ Google Play requires Play Billing for digital purchases made in an app, but
 allows an app to be consumption-only: people use a plan bought elsewhere, and
 the app sells nothing and links to no other checkout. The Play app is
 consumption-only. When the site detects it (`isPlayBuild()`), it hides the
-Pricing link, routes `/pricing` and `/checkout-success` to the app, and ignores
+payment pages (`/checkout-success`, the old `/pricing`), and ignores
 Get Pro links. Locked features open a sheet that describes Pro with no price,
 button or link. Legal links ask ibexoft.com for `?view=app`, a version of the
 page without the site menu, support is an email link, and the credits are plain

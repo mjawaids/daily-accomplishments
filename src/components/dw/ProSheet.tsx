@@ -10,6 +10,7 @@ import { Icon } from './icons';
 import type { IconName } from './icons';
 import { getStoredTheme, useResolvedTheme } from './useDevice';
 import { trackEvent } from '../../lib/analytics';
+import { IBEXOFT_REFUND_PATH, legalUrl } from '../../lib/links';
 import { MAX_CATEGORIES } from '../../lib/categories';
 import { openProCheckout } from '../../lib/paddle';
 import { FREE_HISTORY_DAYS, PRO_PRICES, YEARLY_PER_MONTH, YEARLY_SAVING } from '../../lib/plan';
@@ -138,7 +139,11 @@ export function ProSheet() {
           </button>
           <p className="dw-steps-note">
             Renews automatically. Cancel anytime and keep Pro until the period ends. Tax may be added at checkout.
-            Payments are non-refundable, except where the law requires a refund.
+            Payments are non-refundable, except where the law requires a refund.{' '}
+            <a className="dw-inline-link" href={legalUrl(IBEXOFT_REFUND_PATH, 'pro-sheet')} target="_blank" rel="noopener">
+              Refund Policy
+              <span className="dw-sr-only"> (opens in a new tab)</span>
+            </a>
           </p>
         </>
       )}

@@ -10,7 +10,7 @@
    than the dev server, the fake and Google Fonts are blocked and reported.
 
    Options:
-     --only=<screen,...>        limit screens (signin, pricing, timeline, add, ...)
+     --only=<screen,...>        limit screens (signin, paid, timeline, add, ...)
      --scenario=<name,...>      fixture scenarios for signed-in screens (default: default; "all" for every one)
      --accent=<name,...>        brand accents to render (default: sunrise, the one the app ships; "all" for
                                 sunrise, forest, indigo and berry). Other accents add -<accent> to file names.
@@ -83,7 +83,7 @@ const openProSheet = async (p) => {
 const signedOut = [
   { name: 'signin', path: '/?auth=signin', ready: 'form' },
   { name: 'signup', path: '/?auth=signup', ready: 'form' },
-  { name: 'pricing', path: '/pricing' },
+  { name: 'paid', path: '/checkout-success', ready: '.dw-status-page .dw-btn' },
   { name: 'delete-account', path: '/delete-account' },
   {
     // The sign-in screen's install button, which shows once the browser offers

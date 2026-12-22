@@ -1,6 +1,6 @@
 /* Remembers that someone pressed "Get Pro" before they were signed in.
 
-   Get Pro links (ibexoft.com, the pricing page, emails) look like
+   Get Pro links (ibexoft.com, emails) look like
      https://dailywins.ibexoft.com/get-pro?plan=yearly
    with plan=yearly or plan=monthly. They have their own path because the Google
    Play app opens links to the home page, and it can't sell anything: /get-pro is

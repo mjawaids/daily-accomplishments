@@ -5,7 +5,7 @@
    can use a plan they bought elsewhere, but the app itself may not sell
    digital goods or link to a non-Play checkout, or to a page that leads to
    one. So inside the Play app we hide every way into the Paddle checkout (the
-   Pricing link and page, prices and buttons in the Pro sheet, the Get Pro
+   payment pages, prices and buttons in the Pro sheet, the Get Pro
    flow and the checkout-success page), open the ibexoft.com policies without
    their site menu, and don't link to our other sites (lib/links.ts). Paid users who
    subscribed on the website still get their plan, because entitlement lives
