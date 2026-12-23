@@ -7,6 +7,7 @@ import { YEARLY_PER_MONTH, YEARLY_SAVING, planFromProfile, withinFreeHistory } f
 const row = {
   subscription_plan: 'pro' as const,
   subscription_status: 'active' as const,
+  paddle_subscription_id: 'sub_1' as string | null,
   current_period_ends_at: '2027-01-22T00:00:00Z',
   cancel_at: null,
 };
@@ -29,6 +30,32 @@ describe('planFromProfile', () => {
       renewsAt: null,
       endsAt: '2027-01-22T00:00:00Z',
     });
+  });
+});
+
+describe('free Pro (no subscription)', () => {
+  const free = { ...row, paddle_subscription_id: null, current_period_ends_at: '2027-12-23T16:56:27Z' };
+
+  it('is Pro until its date, and never renews', () => {
+    expect(planFromProfile(free, Date.parse('2027-12-23T16:56:26Z'))).toEqual({
+      plan: 'pro',
+      pastDue: false,
+      renewsAt: null,
+      endsAt: free.current_period_ends_at,
+      free: true,
+    });
+  });
+
+  it('is Free from that date on', () => {
+    expect(planFromProfile(free, Date.parse('2027-12-23T16:56:27Z')).plan).toBe('free');
+  });
+
+  it('has no end without a date', () => {
+    expect(planFromProfile({ ...free, current_period_ends_at: null })).toMatchObject({ plan: 'pro', endsAt: null, free: true });
+  });
+
+  it('leaves a paid plan on when its renewal event is late', () => {
+    expect(planFromProfile(row, Date.parse('2027-01-23T00:00:00Z'))).toMatchObject({ plan: 'pro', free: false });
   });
 });
 

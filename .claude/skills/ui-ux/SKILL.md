@@ -94,7 +94,7 @@ drift to the user rather than silently picking one.
   blocks every host except the dev server, the fake and Google Fonts.
 - The data comes from scenarios in `scripts/ui-check/scenarios.mjs`:
   `default` (on Pro: a 5-day streak, about 10 weeks of history), `free` (the
-  same on the Free plan), `empty` (new
+  same on the Free plan), `gifted` (the same on free Pro with an end date), `empty` (new
   account), `busy` (on Pro: 20 categories, 60-day streak, very long text), `error`
   (every database call fails) and `offline` (goes offline after loading). When
   a change needs a state no scenario covers, add one there. Fixture shapes are

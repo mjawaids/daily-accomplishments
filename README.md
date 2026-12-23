@@ -333,7 +333,8 @@ user_settings (
 -- Reminder send ledger (server-only; RLS with no policies)
 notification_log (...)
 
--- Subscription state (auto-created on signup; written only by the Paddle webhook)
+-- Subscription state (auto-created on signup; written by the Paddle webhook, or by
+-- hand for free Pro: see WEBHOOK_SETUP.md)
 profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id),
   subscription_status text,   -- free | active | cancelled | past_due

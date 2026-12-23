@@ -20,7 +20,8 @@ the website only. The Google Play app shows no prices and no way to buy (see
    seconds and says when Pro is on. The app reads the plan at start and whenever
    it comes to the front.
 
-`profiles` is written only by the webhook (service role) and the signup trigger.
+`profiles` is written only by the webhook (service role) and the signup trigger,
+plus by hand for [free Pro](#free-pro-without-a-subscription).
 Signed-in users can read their own row and change nothing.
 
 ### Get Pro links
@@ -113,6 +114,15 @@ site.
   Paddle.
 
 The rules are in `netlify/lib/paddle.ts`, with tests beside it.
+
+## Free Pro without a subscription
+
+Accounts made before sales opened (December 23, 2026) have Pro free until
+December 23, 2027. Such a `profiles` row is `active` and `pro` with no
+`paddle_subscription_id`, and `current_period_ends_at` is its last day (`NULL`
+means no end). The app treats it as Free from that date (`planFromProfile` in
+`src/lib/plan.ts`) and offers no Manage button. If the person subscribes later,
+the webhook overwrites the row as usual.
 
 ## Testing
 

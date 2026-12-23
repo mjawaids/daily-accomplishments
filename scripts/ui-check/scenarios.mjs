@@ -187,6 +187,13 @@ export const SCENARIOS = {
     accomplishments: history(DEFAULT_DAYS, DEFAULTS),
     settings: settings(),
   },
+  gifted: {
+    description: 'The default data on free Pro: no subscription, with an end date.',
+    categories: DEFAULTS,
+    accomplishments: history(DEFAULT_DAYS, DEFAULTS),
+    settings: settings(),
+    profile: { ...PRO, paddle_customer_id: null, paddle_subscription_id: null, current_period_ends_at: iso(-365), paddle_event_at: null },
+  },
   empty: {
     description: 'A new account: default categories, no wins yet.',
     categories: DEFAULTS,
