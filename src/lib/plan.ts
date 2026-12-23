@@ -52,23 +52,36 @@ export interface PlanInfo {
   renewsAt: string | null;
   /** Set when the subscription is cancelled but still runs until this date. */
   endsAt: string | null;
+  /** Pro given for free, with no subscription behind it: nothing renews and
+      there is nothing to manage. `endsAt` is its last day, if it has one. */
+  free: boolean;
 }
 
-const FREE: PlanInfo = { plan: 'free', pastDue: false, renewsAt: null, endsAt: null };
+const FREE: PlanInfo = { plan: 'free', pastDue: false, renewsAt: null, endsAt: null, free: false };
 
-type PlanRow = Pick<Profile, 'subscription_plan' | 'subscription_status' | 'current_period_ends_at' | 'cancel_at'>;
+type PlanRow = Pick<
+  Profile,
+  'subscription_plan' | 'subscription_status' | 'paddle_subscription_id' | 'current_period_ends_at' | 'cancel_at'
+>;
 
 /** A missing row is a Free account: `profiles` rows are only created at sign-up
     since September 2026, or by the first purchase. */
-export function planFromProfile(row: PlanRow | null): PlanInfo {
+export function planFromProfile(row: PlanRow | null, now: number = Date.now()): PlanInfo {
   if (!row || row.subscription_plan !== 'pro') return FREE;
   const status = row.subscription_status;
   if (status !== 'active' && status !== 'past_due') return FREE;
+  if (!row.paddle_subscription_id) {
+    // Free Pro. No Paddle event will ever end it, so its own date has to.
+    const endsAt = row.current_period_ends_at;
+    if (endsAt && Date.parse(endsAt) <= now) return FREE;
+    return { plan: 'pro', pastDue: false, renewsAt: null, endsAt, free: true };
+  }
   return {
     plan: 'pro',
     pastDue: status === 'past_due',
     renewsAt: row.cancel_at ? null : row.current_period_ends_at,
     endsAt: row.cancel_at,
+    free: false,
   };
 }
 
@@ -87,7 +100,7 @@ function readCachedPlan(userId: string): PlanInfo | null {
 export async function fetchPlan(userId: string): Promise<PlanInfo> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('subscription_plan, subscription_status, current_period_ends_at, cancel_at')
+    .select('subscription_plan, subscription_status, paddle_subscription_id, current_period_ends_at, cancel_at')
     .eq('id', userId)
     .maybeSingle();
   if (error) throw error;

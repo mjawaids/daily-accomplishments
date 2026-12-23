@@ -100,6 +100,8 @@ function PlanCard({ plan }: { plan: PlanInfo | null }) {
   if (!plan) sub = "Couldn't check your plan. It updates when you're back online.";
   else if (!pro) sub = `Unlimited wins, with the last ${FREE_HISTORY_DAYS} days in view`;
   else if (plan.pastDue) sub = 'Your last payment failed. Pro stays on while it is retried.';
+  else if (plan.free && plan.endsAt)
+    sub = `Free for you until ${planDate(plan.endsAt)}. After that your account moves to Free and keeps every win.`;
   else if (plan.endsAt) sub = `Cancelled. Pro stays on until ${planDate(plan.endsAt)}.`;
   else if (plan.renewsAt) sub = `Renews on ${planDate(plan.renewsAt)}`;
   else sub = 'Every feature is on';
@@ -115,7 +117,7 @@ function PlanCard({ plan }: { plan: PlanInfo | null }) {
           <div className="lbl">
             <div className="t">{!plan ? 'Your plan' : pro ? 'Pro' : 'Free'}</div>
             <div className="s">{sub}</div>
-            {pro && !inPlayApp && !PORTAL_URL && (
+            {pro && !plan.free && !inPlayApp && !PORTAL_URL && (
               <div className="s">To change your card or cancel, use the link in your Paddle receipt email.</div>
             )}
           </div>
@@ -124,7 +126,7 @@ function PlanCard({ plan }: { plan: PlanInfo | null }) {
               See what's in Pro
             </button>
           )}
-          {pro && !inPlayApp && PORTAL_URL && (
+          {pro && !plan.free && !inPlayApp && PORTAL_URL && (
             <a className="dw-btn ghost sm" style={{ textDecoration: 'none' }} href={PORTAL_URL} target="_blank" rel="noopener">
               Manage
               <span className="dw-sr-only"> your subscription (opens in a new tab)</span>
