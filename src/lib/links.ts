@@ -19,6 +19,10 @@ export type LinkPlacement =
   | 'pro-sheet'
   | 'page-footer';
 
+/** The DailyWins page on ibexoft.com, at its prices. Never link to it in the
+    Google Play app: it leads to a checkout (lib/playBuild.ts). */
+export const PRICING_URL = 'https://ibexoft.com/products/dailywins/#pricing';
+
 export const IBEXOFT_CONTACT_PATH = '/contact/';
 
 /* DailyWins has no legal pages of its own: the Ibexoft privacy policy, terms
