@@ -1,6 +1,6 @@
 import { useCallback, useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Navigate, Routes, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import { supabase } from './lib/supabase';
 import { clearPushAliasIfStale, logoutPush } from './lib/onesignal';
 import { UpdateBanner } from './components/UpdateBanner';
@@ -12,9 +12,10 @@ import { WinsProvider } from './components/dw/WinsProvider';
 import { AppShell } from './components/dw/AppShell';
 import DeleteAccount from './pages/DeleteAccount';
 import CheckoutSuccess from './pages/CheckoutSuccess';
-import { GET_PRO_PATH, clearIntent, intentFromUrl, readIntent, saveIntent, stripCheckoutParams } from './lib/checkoutIntent';
+import { clearIntent, intentFromUrl, readIntent, saveIntent, stripCheckoutParams } from './lib/checkoutIntent';
 import { proOnSale } from './lib/plan';
 import type { BillingInterval } from './lib/plan';
+import { PRICING_URL } from './lib/links';
 import { isPlayBuild } from './lib/playBuild';
 import type { User } from '@supabase/supabase-js';
 
@@ -37,6 +38,20 @@ function initialIntent(): BillingInterval | null {
   // Kept across the Google redirect or an email confirmation link.
   if (asked) saveIntent(asked);
   return asked ?? readIntent();
+}
+
+function LoadingScreen() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 flex items-center justify-center">
+      <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+    </div>
+  );
+}
+
+/** Replaces this page with one on another site, so Back doesn't return here. */
+function LeaveFor({ url }: { url: string }) {
+  useEffect(() => window.location.replace(url), [url]);
+  return <LoadingScreen />;
 }
 
 function App() {
@@ -99,7 +114,7 @@ function App() {
     }
   };
 
-  // The old pricing address redirects here within the app, after the first render.
+  // A Get Pro link followed within the app, after the first render.
   useEffect(() => {
     if (intentFromUrl(location)) setCheckoutIntent(initialIntent());
   }, [location]);
@@ -134,11 +149,7 @@ function App() {
   }, [appState]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   // Unauthenticated users go straight to the sign in / register screen.
@@ -182,9 +193,9 @@ function App() {
         <Route path="/delete-account" element={<DeleteAccount />} />
         {/* The Google Play app is consumption-only, so its payment routes
             fall through to the app itself (lib/playBuild.ts). */}
-        {/* The pricing page has moved to ibexoft.com. Until that page is public,
-            old links go to the sign-up that leads to the checkout. */}
-        <Route path="/pricing" element={playBuild ? renderHome() : <Navigate to={GET_PRO_PATH} replace />} />
+        {/* Pricing lives on ibexoft.com. That page leads to a checkout, so the
+            Play app must not follow this; a netlify.toml redirect would. */}
+        <Route path="/pricing" element={playBuild ? renderHome() : <LeaveFor url={PRICING_URL} />} />
         <Route path="/checkout-success" element={playBuild ? renderHome() : <CheckoutSuccess />} />
         <Route path="*" element={renderHome()} />
       </Routes>
