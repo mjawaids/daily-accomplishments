@@ -7,8 +7,8 @@ $tpl = "$env:RUNNER_TEMP\classic.zip"
 Invoke-WebRequest "https://raw.githubusercontent.com/pwa-builder/PWABuilder/059265afcfce26ec7887c4d0b9619018e852d900/apps/pwabuilder-microsoft-store/Resources/ClassicWindowsAppPackage.appx" -OutFile $tpl
 if ((Get-FileHash $tpl).Hash -ne '37B89F0203912F2E583731A22827F33F77BE18E06C6C3B7CBDB80C8E380E51BB') { throw 'Template hash mismatch' }
 $cert = New-SelfSignedCertificate -Type Custom -Subject $pub -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={text}')
-Export-Certificate $cert -FilePath "$env:RUNNER_TEMP\t.cer" | Out-Null
-Import-Certificate "$env:RUNNER_TEMP\t.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP\t.cer" | Out-Null
+Import-Certificate -FilePath "$env:RUNNER_TEMP\t.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 New-Item -ItemType Directory -Force out, test | Out-Null
 function Run { & $args[0] @($args[1..99]) | Out-Host; if ($LASTEXITCODE) { throw "$($args[0]) failed: $LASTEXITCODE" } }
 function Pack($dir, $name, $ver, $ext, $bundleExt) {
