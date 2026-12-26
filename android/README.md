@@ -38,17 +38,21 @@ holds the real app signing key).
 
 Chrome shows the app full screen only when
 `https://dailywins.ibexoft.com/.well-known/assetlinks.json` lists the SHA-256
-fingerprint of the certificate that signed the installed app. It lists three:
+fingerprint of the certificate that signed the installed app. It lists four:
 
 1. The upload key (for the sideload `.apk` built by CI).
-2. The Play App Signing key, classical (`8A:13:45:...:1C:FA`). Apps installed
-   from Play, including closed testing, are re-signed by Google with this key.
-3. The Play App Signing key, post-quantum (`EF:3D:02:...:BA:59`). Play Console
-   shows this second fingerprint too, so it is listed as well.
+2. The Play App Signing key, classical (`8A:13:45:...:1C:FA`).
+3. The Play App Signing key, post-quantum (`EF:3D:02:...:BA:59`).
+4. The previous Play App Signing key (`69:54:2F:...:88:59`), first used on
+   Dec 18, 2026. Installs from Play, including closed testing, are signed with
+   this key, and it is the one in the Digital Asset Links snippet that Play
+   Console shows. Without it the Play app shows a browser bar.
 
-Both Play fingerprints come from Play Console > the app > Test and release >
-App integrity > App signing. If Google rotates the app signing key, add the new
-fingerprint to the array.
+All Play fingerprints come from Play Console > the app > Test and release >
+App integrity > App signing (current keys, "Previous app signing keys", and the
+Digital Asset Links JSON snippet at the bottom). If Google rotates the app
+signing key, add the new fingerprint to the array and keep the old ones until
+no installs use them.
 
 Check the live file with Google's tester:
 `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://dailywins.ibexoft.com&relation=delegate_permission/common.handle_all_urls`
