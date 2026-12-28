@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_SELECTION, addSelection } from './draft';
-import { withQueued } from './summary';
+import { addSent, withQueued } from './summary';
 
 const insert = vi.fn();
 const storedUser = vi.fn();
@@ -105,6 +105,18 @@ describe('withQueued', () => {
     const sent = { id: 'a', text: 'A', categoryId: 'c', ts: now };
     const view = withQueued({ times: [now, now - 86400000], today: [sent] }, [sent, { ...sent, id: 'b' }]);
     expect(view.today.map((w) => w.id).sort()).toEqual(['a', 'b']);
-    expect(view.streak).toBe(2);
+    expect(view.numbers?.streak).toBe(2);
+  });
+  it('shows no numbers while the history is unknown', () => {
+    const view = withQueued(null, [{ id: 'a', text: 'A', categoryId: 'c', ts: Date.now() }]);
+    expect(view.numbers).toBeNull();
+    expect(view.today).toHaveLength(1);
+  });
+  it('keeps a win that was just sent, once', () => {
+    vi.stubGlobal('localStorage', { setItem: vi.fn() });
+    const w = { id: 'a', text: 'A', categoryId: 'c', ts: Date.now() };
+    const once = addSent('me', { times: [], today: [] }, [w]);
+    expect(once).toEqual({ times: [w.ts], today: [w] });
+    expect(addSent('me', once, [w])).toBe(once);
   });
 });

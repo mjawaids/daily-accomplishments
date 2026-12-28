@@ -80,10 +80,11 @@ const server = createServer(async (req, res) => {
   let out = rows;
   for (const [key, value] of url.searchParams) {
     const m = /^(eq|gte)\.(.*)$/.exec(value);
-    if (m) out = out.filter((r) => (m[1] === 'eq' ? String(r[key]) === m[2] : r[key] >= m[2]));
+    if (m && key !== 'order') out = out.filter((r) => (m[1] === 'eq' ? String(r[key]) === m[2] : r[key] >= m[2]));
   }
   if (url.searchParams.get('order')?.startsWith('created_at.desc')) out = [...out].sort((a, b) => b.created_at.localeCompare(a.created_at));
-  return json(200, out);
+  const offset = Number(url.searchParams.get('offset') ?? 0);
+  return json(200, out.slice(offset, offset + Number(url.searchParams.get('limit') ?? 1000)));
 });
 await new Promise((done) => server.listen(PORT, '127.0.0.1', done));
 
@@ -229,7 +230,6 @@ try {
     await page.getByText('Saved on this device').waitFor({ timeout: 20000 });
     await page.getByText('Waiting to sync').waitFor();
     await shot(page, 'queued-light');
-    await page.close();
     assert.equal(db.accomplishments.length, before);
     assert.ok(await worker.evaluate(() => chrome.alarms.get('dw-send-queue')), 'no retry alarm');
     down = false;
@@ -239,6 +239,11 @@ try {
     await new Promise((r) => setTimeout(r, 1000));
     expectErrors = false;
     assert.equal(db.accomplishments.length, before + 1);
+    // The popup stayed open: the win is still listed, no longer waiting.
+    await page.getByText('Win logged').waitFor();
+    await page.getByRole('listitem').filter({ hasText: 'Fixed it on the train' }).waitFor();
+    assert.equal(await page.getByText('Waiting to sync').count(), 0);
+    await page.close();
     assert.equal(await worker.evaluate(() => chrome.alarms.get('dw-send-queue')), undefined);
   });
 
@@ -257,9 +262,22 @@ try {
     await page.close();
   });
 
-  await step('Google sign-in through the service worker', async () => {
-    let page = await openPopup();
+  await step('signing out works at once with the server unreachable', async () => {
+    const page = await openPopup();
+    await signedIn(page);
+    await page.waitForTimeout(500);
+    expectErrors = true;
+    down = true;
     await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('button', { name: 'Continue with Google' }).waitFor({ timeout: 1000 });
+    assert.equal(await worker.evaluate(async () => (await chrome.storage.local.get('dw_session')).dw_session), undefined);
+    down = false;
+    await page.close();
+    expectErrors = false;
+  });
+
+  await step('Google sign-in through the service worker', async () => {
+    const page = await openPopup();
     await page.getByRole('button', { name: 'Continue with Google' }).click();
     await signedIn(page);
     assert.equal(authorizeRequest.provider, 'google');

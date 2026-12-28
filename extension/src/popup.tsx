@@ -25,17 +25,28 @@ import { AUTH_ERROR_KEY, GOOGLE_MESSAGE } from './google';
 import { GET_PRO_URL, OPEN_APP_URL, SIGN_UP_URL } from './links';
 import { QUEUE_KEY, enqueue, readQueue, sendQueue } from './queue';
 import type { QueuedWin } from './queue';
-import { fetchSummary, readCachedSummary, withQueued } from './summary';
+import { addSent, fetchSummary, readCachedSummary, withQueued } from './summary';
 import type { Summary } from './summary';
-import { SESSION_KEY, refreshSession, storedUser, supabase } from './supabase';
-
-const LAST_CATEGORY_KEY = 'dw_last_category';
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { SESSION_KEY, refreshSession, signOut, storedUser, supabase } from './supabase';
 
 interface Note {
   text: string;
   icon: IconName;
   error?: boolean;
+}
+
+const LAST_CATEGORY_KEY = 'dw_last_category';
+/** How long saving waits for the server before saying the win is kept here. */
+const SEND_WAIT_MS = 4000;
+
+const LOGGED: Note = { text: 'Win logged. Nice work!', icon: 'check' };
+const KEPT: Note = { text: 'Saved on this device. It will sync later.', icon: 'sync' };
+
+/** Now, or the same time of day yesterday (which isn't always 24 hours ago). */
+function winTime(yesterday: boolean): number {
+  const d = new Date();
+  if (yesterday) d.setDate(d.getDate() - 1);
+  return d.getTime();
 }
 
 /** Announced to screen readers: errors at once, the rest politely. */
@@ -173,7 +184,16 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
 
   useEffect(() => {
     const onStorage = (changes: Record<string, chrome.storage.StorageChange>) => {
-      if (changes[QUEUE_KEY]) void refreshQueue();
+      const change = changes[QUEUE_KEY];
+      if (!change) return;
+      const now = (change.newValue ?? []) as QueuedWin[];
+      const sent = ((change.oldValue ?? []) as QueuedWin[]).filter((w) => w.userId === userId && !now.some((q) => q.id === w.id));
+      if (sent.length) {
+        setSummary((s) => s && addSent(userId, s, sent));
+        // The service worker got it through while the popup was open.
+        setNote((n) => (n === KEPT ? LOGGED : n));
+      }
+      setQueued(now.filter((w) => w.userId === userId));
     };
     chrome.storage.local.onChanged.addListener(onStorage);
     void (async () => {
@@ -207,7 +227,7 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
     el.style.height = `${el.scrollHeight}px`;
   }, [text]);
 
-  const view = useMemo(() => (summary || queued.length ? withQueued(summary ?? { times: [], today: [] }, queued) : null), [summary, queued]);
+  const view = useMemo(() => withQueued(summary, queued), [summary, queued]);
 
   const resolved = picked ? resolveCategory(categories, picked).id : '';
   const category = categories.some((c) => c.id === resolved) ? resolved : categories[0].id;
@@ -227,7 +247,7 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
       userId,
       text: trimmed,
       categoryId: category,
-      ts: Date.now() - (yesterday ? DAY_MS : 0),
+      ts: winTime(yesterday),
     };
     try {
       await enqueue(win);
@@ -242,17 +262,12 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
     setYesterday(false);
     localStorage.setItem(LAST_CATEGORY_KEY, category);
     await writeDraft('');
-    await sendQueue();
+    await Promise.race([sendQueue(), new Promise((done) => setTimeout(done, SEND_WAIT_MS))]);
     const sent = !(await readQueue()).some((w) => w.id === win.id);
-    setNote(
-      sent
-        ? { text: 'Win logged. Nice work!', icon: 'check' }
-        : { text: "Saved on this device. It will sync later.", icon: 'sync' }
-    );
-    if (sent) await reload();
-    await refreshQueue();
+    setNote(sent ? LOGGED : KEPT);
     setSaving(false);
     textarea.current?.focus();
+    if (sent) await reload();
   };
 
   return (
@@ -260,11 +275,11 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
       <h1 className="dw-sr-only">Log a win</h1>
       <div className="dw-ext-head">
         <Logo size={30} fontSize={20} />
-        {view && view.streak > 0 && (
+        {view.numbers && view.numbers.streak > 0 && (
           <span className="dw-streak">
             <Icon name="flame" size={16} sw={2.2} />
             <span>
-              <span className="n">{view.streak}</span> day streak
+              <span className="n">{view.numbers.streak}</span> day streak
             </span>
           </span>
         )}
@@ -331,12 +346,12 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
       </form>
       <NoteLine note={note} />
 
-      <section className="dw-ext-today" aria-busy={!view && !loadFailed}>
+      <section className="dw-ext-today" aria-busy={!summary && !loadFailed}>
         <h2>
           <span>Today</span>
-          {view && <span>{view.week === 1 ? '1 win this week' : `${view.week} wins this week`}</span>}
+          {view.numbers && <span>{view.numbers.week === 1 ? '1 win this week' : `${view.numbers.week} wins this week`}</span>}
         </h2>
-        {view?.today.length ? (
+        {view.today.length > 0 && (
           <ul tabIndex={0} aria-label="Today's wins">
             {view.today.map((w) => (
               <li key={w.id}>
@@ -346,15 +361,11 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
               </li>
             ))}
           </ul>
-        ) : (
-          <p>
-            {view
-              ? 'Your first win of the day goes here.'
-              : loadFailed
-                ? "Couldn't load your wins. You can still log one, and it will sync later."
-                : 'Loading your wins…'}
-          </p>
         )}
+        {!summary && (
+          <p>{loadFailed ? "Couldn't load your earlier wins. New ones are kept and will sync later." : 'Loading your wins…'}</p>
+        )}
+        {summary && !view.today.length && <p>Your first win of the day goes here.</p>}
       </section>
 
       {free && (
@@ -411,10 +422,8 @@ function Popup() {
     return () => chrome.storage.local.onChanged.removeListener(onStorage);
   }, [readUser]);
 
-  const signOut = async () => {
-    // This browser only: the app stays signed in everywhere else.
-    await supabase.auth.signOut({ scope: 'local' });
-    await chrome.storage.local.remove([SESSION_KEY]);
+  const leave = async () => {
+    await signOut();
     localStorage.clear();
     await writeDraft('');
     await readUser();
@@ -423,7 +432,7 @@ function Popup() {
   return (
     <div className="dw-app dw-ext" data-device="popup" data-theme={theme} data-accent="sunrise" data-font="bricolage">
       {userId === null && <SignIn onSignedIn={readUser} />}
-      {userId && <Composer key={userId} userId={userId} onSignOut={() => void signOut()} />}
+      {userId && <Composer key={userId} userId={userId} onSignOut={() => void leave()} />}
     </div>
   );
 }

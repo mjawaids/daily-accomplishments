@@ -20,16 +20,20 @@ export async function readQueue(): Promise<QueuedWin[]> {
   return Array.isArray(value) ? (value as QueuedWin[]) : [];
 }
 
-async function changeQueue(change: (queue: QueuedWin[]) => QueuedWin[]): Promise<void> {
-  await navigator.locks.request('dw-queue', async () => {
-    await chrome.storage.local.set({ [QUEUE_KEY]: change(await readQueue()) });
-  });
+/** Runs one at a time across the popup and the service worker, so neither the
+    queue nor its alarm is changed from a stale reading. */
+async function withQueueLock(run: () => Promise<void>): Promise<void> {
+  await navigator.locks.request('dw-queue', run);
 }
 
+const setRetryAlarm = () => chrome.alarms.create(RETRY_ALARM, { periodInMinutes: 1 });
+
 export async function enqueue(win: QueuedWin): Promise<void> {
-  await changeQueue((queue) => [...queue, win]);
-  // Set before the first attempt, so a popup closed halfway is still covered.
-  await chrome.alarms.create(RETRY_ALARM, { periodInMinutes: 1 });
+  await withQueueLock(async () => {
+    await chrome.storage.local.set({ [QUEUE_KEY]: [...(await readQueue()), win] });
+    // Set before the first attempt, so a popup closed halfway is still covered.
+    await setRetryAlarm();
+  });
 }
 
 /** True when the server has the win. */
@@ -62,11 +66,16 @@ export async function sendQueue(): Promise<void> {
     const mine = user ? (await readQueue()).filter((w) => w.userId === user.id) : [];
     if (mine.length && navigator.onLine && (await refreshSession())) {
       for (const win of mine) {
-        if (await send(win)) await changeQueue((queue) => queue.filter((w) => w.id !== win.id));
+        if (!(await send(win))) continue;
+        await withQueueLock(async () => {
+          await chrome.storage.local.set({ [QUEUE_KEY]: (await readQueue()).filter((w) => w.id !== win.id) });
+        });
       }
     }
-    const left = user ? (await readQueue()).some((w) => w.userId === user.id) : false;
-    if (left) await chrome.alarms.create(RETRY_ALARM, { periodInMinutes: 1 });
-    else await chrome.alarms.clear(RETRY_ALARM);
+    await withQueueLock(async () => {
+      const left = !!user && (await readQueue()).some((w) => w.userId === user.id);
+      if (left) await setRetryAlarm();
+      else await chrome.alarms.clear(RETRY_ALARM);
+    });
   });
 }

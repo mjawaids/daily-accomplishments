@@ -9,6 +9,8 @@ const MENU_ID = 'dw-log-selection';
 chrome.runtime.onInstalled.addListener(async () => {
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({ id: MENU_ID, title: 'Log "%s" as a win', contexts: ['selection'] });
+  // An update can drop the retry alarm; this sends what is waiting or sets it again.
+  await sendQueue();
 });
 
 /** Opens the popup, or marks the toolbar icon where the browser can't. */

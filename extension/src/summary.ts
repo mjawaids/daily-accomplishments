@@ -27,24 +27,7 @@ export function readCachedSummary(userId: string): Summary | null {
   }
 }
 
-/** Throws when the server can't be reached. */
-export async function fetchSummary(userId: string): Promise<Summary> {
-  const wins = supabase.from('accomplishments');
-  const [all, today] = await Promise.all([
-    wins.select('created_at').eq('user_id', userId).order('created_at', { ascending: false }),
-    supabase
-      .from('accomplishments')
-      .select('*')
-      .eq('user_id', userId)
-      .gte('created_at', new Date(startOfDay(Date.now())).toISOString())
-      .order('created_at', { ascending: false }),
-  ]);
-  if (all.error) throw all.error;
-  if (today.error) throw today.error;
-  const summary: Summary = {
-    times: (all.data as Pick<Row, 'created_at'>[]).map((r) => new Date(r.created_at).getTime()),
-    today: (today.data as Row[]).map(toWin),
-  };
+function cacheSummary(userId: string, summary: Summary): Summary {
   try {
     localStorage.setItem(cacheKey(userId), JSON.stringify(summary));
   } catch {
@@ -53,18 +36,67 @@ export async function fetchSummary(userId: string): Promise<Summary> {
   return summary;
 }
 
-/** The numbers and today's list, with wins that are still waiting to be sent. */
-export function withQueued(summary: Summary, queued: Win[]) {
+/** The summary with wins that have just been sent, so they don't vanish between
+    leaving the queue and the next answer from the server. */
+export function addSent(userId: string, summary: Summary, sent: Win[]): Summary {
+  const fresh = sent.filter((w) => !summary.times.includes(w.ts));
+  if (!fresh.length) return summary;
+  const midnight = startOfDay(Date.now());
+  return cacheSummary(userId, {
+    times: [...fresh.map((w) => w.ts), ...summary.times],
+    today: [...fresh.filter((w) => w.ts >= midnight), ...summary.today],
+  });
+}
+
+const PAGE = 1000; // the most rows Supabase returns at once by default
+
+async function fetchTimes(userId: string): Promise<number[]> {
+  const times: number[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from('accomplishments')
+      .select('created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(times.length, times.length + PAGE - 1);
+    if (error) throw error;
+    const rows = data as Pick<Row, 'created_at'>[];
+    times.push(...rows.map((r) => new Date(r.created_at).getTime()));
+    if (rows.length < PAGE) return times;
+  }
+}
+
+/** Throws when the server can't be reached. */
+export async function fetchSummary(userId: string): Promise<Summary> {
+  const [times, today] = await Promise.all([
+    fetchTimes(userId),
+    supabase
+      .from('accomplishments')
+      .select('*')
+      .eq('user_id', userId)
+      .gte('created_at', new Date(startOfDay(Date.now())).toISOString())
+      .order('created_at', { ascending: false }),
+  ]);
+  if (today.error) throw today.error;
+  return cacheSummary(userId, { times, today: (today.data as Row[]).map(toWin) });
+}
+
+/** The numbers and today's list, with wins that are still waiting to be sent.
+    The numbers are null while the history is unknown: counting only the waiting
+    wins would show a long streak as one day. */
+export function withQueued(summary: Summary | null, queued: Win[]) {
+  const midnight = startOfDay(Date.now());
+  const isToday = (w: Win) => w.ts >= midnight;
+  if (!summary) return { numbers: null, today: queued.filter(isToday).sort((a, b) => b.ts - a.ts) };
   const known = new Set(summary.today.map((w) => w.id));
   const waiting = queued.filter((w) => !known.has(w.id));
   const entries: Win[] = [
     ...summary.times.map((ts) => ({ id: '', text: '', categoryId: '', ts })),
     ...waiting,
   ];
-  const midnight = startOfDay(Date.now());
   return {
-    streak: computeStreak(entries),
-    week: entriesThisWeek(entries),
-    today: [...waiting.filter((w) => w.ts >= midnight), ...summary.today].sort((a, b) => b.ts - a.ts),
+    numbers: { streak: computeStreak(entries), week: entriesThisWeek(entries) },
+    today: [...waiting.filter(isToday), ...summary.today].sort((a, b) => b.ts - a.ts),
   };
 }

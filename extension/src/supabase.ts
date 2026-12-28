@@ -47,6 +47,16 @@ export async function storedUser(): Promise<User | null> {
   }
 }
 
+/** Signs this browser out at once, even offline, then tells the server if it can
+    be reached. supabase.auth.signOut() would ask the server first. */
+export async function signOut(): Promise<void> {
+  const raw = await storage.getItem(SESSION_KEY);
+  await storage.removeItem(SESSION_KEY);
+  const token = raw ? (JSON.parse(raw) as { access_token?: string }).access_token : undefined;
+  // Best effort: "local" ends this browser's session only.
+  if (token) void supabase.auth.admin.signOut(token, 'local').catch(() => {});
+}
+
 /** Makes sure the access token is fresh. False when there is no session, or the
     server can't be reached to renew it. The lock keeps the popup and the
     service worker from spending the same refresh token at once. */
