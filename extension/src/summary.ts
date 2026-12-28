@@ -27,7 +27,7 @@ export function readCachedSummary(userId: string): Summary | null {
   }
 }
 
-function cacheSummary(userId: string, summary: Summary): Summary {
+export function cacheSummary(userId: string, summary: Summary): Summary {
   try {
     localStorage.setItem(cacheKey(userId), JSON.stringify(summary));
   } catch {
@@ -67,7 +67,7 @@ async function fetchTimes(userId: string): Promise<number[]> {
   }
 }
 
-/** Throws when the server can't be reached. */
+/** Throws when the server can't be reached. The caller stores the answer. */
 export async function fetchSummary(userId: string): Promise<Summary> {
   const [times, today] = await Promise.all([
     fetchTimes(userId),
@@ -79,7 +79,7 @@ export async function fetchSummary(userId: string): Promise<Summary> {
       .order('created_at', { ascending: false }),
   ]);
   if (today.error) throw today.error;
-  return cacheSummary(userId, { times, today: (today.data as Row[]).map(toWin) });
+  return { times, today: (today.data as Row[]).map(toWin) };
 }
 
 /** The numbers and today's list, with wins that are still waiting to be sent.
@@ -91,10 +91,9 @@ export function withQueued(summary: Summary | null, queued: Win[]) {
   if (!summary) return { numbers: null, today: queued.filter(isToday).sort((a, b) => b.ts - a.ts) };
   const known = new Set(summary.today.map((w) => w.id));
   const waiting = queued.filter((w) => !known.has(w.id));
-  const entries: Win[] = [
-    ...summary.times.map((ts) => ({ id: '', text: '', categoryId: '', ts })),
-    ...waiting,
-  ];
+  // A waiting win whose answer got lost can already be in the history.
+  const times = new Set([...summary.times, ...waiting.map((w) => w.ts)]);
+  const entries: Win[] = [...times].map((ts) => ({ id: '', text: '', categoryId: '', ts }));
   return {
     numbers: { streak: computeStreak(entries), week: entriesThisWeek(entries) },
     today: [...waiting.filter(isToday), ...summary.today].sort((a, b) => b.ts - a.ts),

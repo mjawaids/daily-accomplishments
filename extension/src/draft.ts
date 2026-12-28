@@ -16,7 +16,8 @@ export async function writeDraft(text: string): Promise<void> {
     collapsed, very long selections cut, anything already typed kept. */
 export function addSelection(draft: string, selection: string): string {
   let text = selection.replace(/\s+/g, ' ').trim();
-  if (text.length > MAX_SELECTION) text = text.slice(0, MAX_SELECTION - 1).trimEnd() + '…';
+  const chars = Array.from(text); // whole characters, so an emoji is never cut in half
+  if (chars.length > MAX_SELECTION) text = chars.slice(0, MAX_SELECTION - 1).join('').trimEnd() + '…';
   if (!draft.trim()) return text;
   return text ? `${draft.trimEnd()}\n${text}` : draft;
 }

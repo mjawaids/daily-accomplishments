@@ -25,9 +25,9 @@ import { AUTH_ERROR_KEY, GOOGLE_MESSAGE } from './google';
 import { GET_PRO_URL, OPEN_APP_URL, SIGN_UP_URL } from './links';
 import { QUEUE_KEY, enqueue, readQueue, sendQueue } from './queue';
 import type { QueuedWin } from './queue';
-import { addSent, fetchSummary, readCachedSummary, withQueued } from './summary';
+import { addSent, cacheSummary, fetchSummary, readCachedSummary, withQueued } from './summary';
 import type { Summary } from './summary';
-import { SESSION_KEY, refreshSession, signOut, storedUser, supabase } from './supabase';
+import { SESSION_KEY, forgetSession, refreshSession, storedUser, supabase } from './supabase';
 
 interface Note {
   text: string;
@@ -63,6 +63,13 @@ function NoteLine({ note }: { note: Note | null }) {
   );
 }
 
+/** The reason Google sign-in failed, once. */
+async function takeAuthError(): Promise<string> {
+  const stored = (await chrome.storage.session.get(AUTH_ERROR_KEY))[AUTH_ERROR_KEY];
+  await chrome.storage.session.remove(AUTH_ERROR_KEY);
+  return typeof stored === 'string' ? stored : '';
+}
+
 function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -71,12 +78,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
 
   useEffect(() => {
     // Google sign-in runs while this popup is closed; its error waits here.
-    void (async () => {
-      const stored = (await chrome.storage.session.get(AUTH_ERROR_KEY))[AUTH_ERROR_KEY];
-      if (typeof stored !== 'string') return;
-      setError(stored);
-      await chrome.storage.session.remove(AUTH_ERROR_KEY);
-    })();
+    void (async () => setError(await takeAuthError()))();
   }, []);
 
   const submit = async (e: React.FormEvent) => {
@@ -94,8 +96,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
     setBusy(true);
     try {
       await chrome.runtime.sendMessage(GOOGLE_MESSAGE);
-      const stored = (await chrome.storage.session.get(AUTH_ERROR_KEY))[AUTH_ERROR_KEY];
-      if (typeof stored === 'string') setError(stored);
+      setError(await takeAuthError());
     } finally {
       setBusy(false);
     }
@@ -167,18 +168,24 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
   const [free, setFree] = useState(false);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
 
   const refreshQueue = useCallback(async () => {
     setQueued((await readQueue()).filter((w) => w.userId === userId));
   }, [userId]);
 
+  const latestLoad = useRef(0);
   const reload = useCallback(async () => {
+    const load = ++latestLoad.current;
     try {
-      setSummary(await fetchSummary(userId));
+      const next = await fetchSummary(userId);
+      // An answer asked for before the last win was sent doesn't have that win.
+      if (load !== latestLoad.current) return;
+      setSummary(cacheSummary(userId, next));
       setLoadFailed(false);
     } catch {
-      setLoadFailed(true);
+      if (load === latestLoad.current) setLoadFailed(true);
     }
   }, [userId]);
 
@@ -192,6 +199,7 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
         setSummary((s) => s && addSent(userId, s, sent));
         // The service worker got it through while the popup was open.
         setNote((n) => (n === KEPT ? LOGGED : n));
+        void reload();
       }
       setQueued(now.filter((w) => w.userId === userId));
     };
@@ -238,6 +246,16 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
     void writeDraft(value);
   };
 
+  const signOut = () => {
+    if (!queued.length || leaving) {
+      onSignOut();
+      return;
+    }
+    setLeaving(true);
+    const wins = queued.length === 1 ? "1 win hasn't" : `${queued.length} wins haven't`;
+    setNote({ text: `${wins} synced yet, and will wait here until you sign in again.`, icon: 'alert', error: true });
+  };
+
   const save = async () => {
     const trimmed = text.trim();
     if (!trimmed || saving) return;
@@ -267,7 +285,6 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
     setNote(sent ? LOGGED : KEPT);
     setSaving(false);
     textarea.current?.focus();
-    if (sent) await reload();
   };
 
   return (
@@ -381,8 +398,8 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
           Open DailyWins
           <Icon name="external" size={15} sw={2.2} />
         </a>
-        <button type="button" className="dw-linkbtn" onClick={onSignOut}>
-          Sign out
+        <button type="button" className="dw-linkbtn" onClick={signOut}>
+          {leaving && queued.length ? 'Sign out anyway' : 'Sign out'}
         </button>
       </div>
       <div className="dw-credit">
@@ -423,10 +440,12 @@ function Popup() {
   }, [readUser]);
 
   const leave = async () => {
-    await signOut();
-    localStorage.clear();
+    const token = await forgetSession();
     await writeDraft('');
-    await readUser();
+    if (token) await chrome.runtime.sendMessage({ revoke: token });
+    localStorage.clear();
+    // Drops requests still under way, which would store this account's wins again.
+    window.location.reload();
   };
 
   return (

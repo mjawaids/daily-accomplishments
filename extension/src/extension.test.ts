@@ -47,6 +47,8 @@ describe('addSelection', () => {
     const out = addSelection('', 'x'.repeat(2000));
     expect(out).toHaveLength(MAX_SELECTION);
     expect(out.endsWith('…')).toBe(true);
+    // an emoji on the cut is dropped or kept whole
+    expect(addSelection('', 'x'.repeat(498) + '🎉🎉🎉').isWellFormed()).toBe(true);
   });
 });
 
@@ -106,6 +108,11 @@ describe('withQueued', () => {
     const view = withQueued({ times: [now, now - 86400000], today: [sent] }, [sent, { ...sent, id: 'b' }]);
     expect(view.today.map((w) => w.id).sort()).toEqual(['a', 'b']);
     expect(view.numbers?.streak).toBe(2);
+  });
+  it('counts a waiting win the server already has once', () => {
+    const ts = Date.now();
+    const view = withQueued({ times: [ts], today: [] }, [{ id: 'a', text: 'A', categoryId: 'c', ts }]);
+    expect(view.numbers?.week).toBe(1);
   });
   it('shows no numbers while the history is unknown', () => {
     const view = withQueued(null, [{ id: 'a', text: 'A', categoryId: 'c', ts: Date.now() }]);

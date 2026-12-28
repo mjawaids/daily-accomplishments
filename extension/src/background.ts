@@ -3,6 +3,7 @@
 import { addSelection, readDraft, writeDraft } from './draft';
 import { AUTH_ERROR_KEY, GOOGLE_MESSAGE, signInWithGoogle } from './google';
 import { RETRY_ALARM, sendQueue } from './queue';
+import { revokeSession } from './supabase';
 
 const MENU_ID = 'dw-log-selection';
 
@@ -30,6 +31,10 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (typeof message?.revoke === 'string') {
+    void revokeSession(message.revoke);
+    return;
+  }
   if (message !== GOOGLE_MESSAGE) return;
   (async () => {
     const signedIn = await signInWithGoogle();

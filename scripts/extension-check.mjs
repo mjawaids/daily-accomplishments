@@ -268,8 +268,16 @@ try {
     await page.waitForTimeout(500);
     expectErrors = true;
     down = true;
+    await page.getByLabel('What did you get done?').fill('Logged just before leaving');
+    await page.getByRole('button', { name: 'Log win' }).click();
+    await page.getByText('Saved on this device').waitFor({ timeout: 10000 });
     await page.getByRole('button', { name: 'Sign out' }).click();
-    await page.getByRole('button', { name: 'Continue with Google' }).waitFor({ timeout: 1000 });
+    await page.getByText("1 win hasn't synced yet").waitFor();
+    await shot(page, 'sign-out-warning-light');
+    await page.getByRole('button', { name: 'Sign out anyway' }).click();
+    await page.getByRole('button', { name: 'Continue with Google' }).waitFor({ timeout: 2000 });
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => localStorage.length), 0, 'account data left behind');
     assert.equal(await worker.evaluate(async () => (await chrome.storage.local.get('dw_session')).dw_session), undefined);
     down = false;
     await page.close();
@@ -283,6 +291,9 @@ try {
     assert.equal(authorizeRequest.provider, 'google');
     assert.match(authorizeRequest.redirect_to, /^https:\/\/[a-p]{32}\.chromiumapp\.org\/$/);
     assert.ok(authorizeRequest.code_challenge, 'sign-in without PKCE');
+    // The win that was waiting when this account signed out goes through now.
+    await page.getByRole('listitem').filter({ hasText: 'Logged just before leaving' }).waitFor();
+    assert.ok(db.accomplishments.some((w) => w.text === 'Logged just before leaving'));
     await page.close();
   });
 

@@ -47,14 +47,21 @@ export async function storedUser(): Promise<User | null> {
   }
 }
 
-/** Signs this browser out at once, even offline, then tells the server if it can
-    be reached. supabase.auth.signOut() would ask the server first. */
-export async function signOut(): Promise<void> {
+/** Signs this browser out at once, even offline, and returns the token for
+    revokeSession(). supabase.auth.signOut() would ask the server first. */
+export async function forgetSession(): Promise<string | undefined> {
   const raw = await storage.getItem(SESSION_KEY);
   await storage.removeItem(SESSION_KEY);
-  const token = raw ? (JSON.parse(raw) as { access_token?: string }).access_token : undefined;
-  // Best effort: "local" ends this browser's session only.
-  if (token) void supabase.auth.admin.signOut(token, 'local').catch(() => {});
+  return raw ? (JSON.parse(raw) as { access_token?: string }).access_token : undefined;
+}
+
+/** Ends this browser's session on the server too, if it can be reached. */
+export async function revokeSession(token: string): Promise<void> {
+  try {
+    await supabase.auth.admin.signOut(token, 'local');
+  } catch {
+    /* offline: the token expires by itself */
+  }
 }
 
 /** Makes sure the access token is fresh. False when there is no session, or the
