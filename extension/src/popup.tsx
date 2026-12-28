@@ -36,6 +36,7 @@ interface Note {
 }
 
 const LAST_CATEGORY_KEY = 'dw_last_category';
+const DRAFT_OWNER_KEY = 'dw_draft_owner';
 /** How long saving waits for the server before saying the win is kept here. */
 const SEND_WAIT_MS = 4000;
 
@@ -227,6 +228,10 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
     const onOnline = () => void load();
     window.addEventListener('online', onOnline);
     void (async () => {
+      // Text left by an account whose session ended is not for the next one.
+      const owner = localStorage.getItem(DRAFT_OWNER_KEY);
+      if (owner && owner !== userId) await writeDraft('');
+      localStorage.setItem(DRAFT_OWNER_KEY, userId);
       const draft = await readDraft();
       // Anything typed while the draft loaded wins over it.
       setText((typed) => typed || draft);
