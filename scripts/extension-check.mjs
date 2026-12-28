@@ -120,7 +120,7 @@ async function openPopup(theme = 'light') {
   return page;
 }
 async function shot(page, name) {
-  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+  await page.locator('.dw-ext').screenshot({ path: `${OUT}/${name}.png` });
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   if (wide > 380) problems.push(`${name}: ${wide}px wide, scrolls sideways`);
   const tall = await page.evaluate(() => document.querySelector('.dw-ext').scrollHeight);
@@ -260,6 +260,18 @@ try {
     await page.waitForTimeout(500);
     assert.equal(refreshes, before + 1);
     await page.close();
+  });
+
+  await step('opened offline: old numbers are labelled, and it recovers by itself', async () => {
+    expectErrors = true;
+    await context.setOffline(true);
+    const page = await openPopup();
+    await page.getByText("Couldn't refresh").waitFor({ timeout: 10000 });
+    await shot(page, 'offline-light');
+    await context.setOffline(false);
+    await page.getByText("Couldn't refresh").waitFor({ state: 'detached', timeout: 10000 });
+    await page.close();
+    expectErrors = false;
   });
 
   await step('signing out works at once with the server unreachable', async () => {

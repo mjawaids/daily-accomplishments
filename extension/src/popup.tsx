@@ -25,7 +25,7 @@ import { AUTH_ERROR_KEY, GOOGLE_MESSAGE } from './google';
 import { GET_PRO_URL, OPEN_APP_URL, SIGN_UP_URL } from './links';
 import { QUEUE_KEY, enqueue, readQueue, sendQueue } from './queue';
 import type { QueuedWin } from './queue';
-import { addSent, cacheSummary, fetchSummary, readCachedSummary, withQueued } from './summary';
+import { cacheSummary, fetchSummary, readCachedSummary, withQueued } from './summary';
 import type { Summary } from './summary';
 import { SESSION_KEY, forgetSession, refreshSession, storedUser, supabase } from './supabase';
 
@@ -165,6 +165,8 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
   const [summary, setSummary] = useState<Summary | null>(() => readCachedSummary(userId));
   const [loadFailed, setLoadFailed] = useState(false);
   const [queued, setQueued] = useState<QueuedWin[]>([]);
+  /** Wins sent while the popup is open: listed until the server's answer has them. */
+  const [justSent, setJustSent] = useState<QueuedWin[]>([]);
   const [free, setFree] = useState(false);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
@@ -196,7 +198,7 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
       const now = (change.newValue ?? []) as QueuedWin[];
       const sent = ((change.oldValue ?? []) as QueuedWin[]).filter((w) => w.userId === userId && !now.some((q) => q.id === w.id));
       if (sent.length) {
-        setSummary((s) => s && addSent(userId, s, sent));
+        setJustSent((wins) => [...wins, ...sent]);
         // The service worker got it through while the popup was open.
         setNote((n) => (n === KEPT ? LOGGED : n));
         void reload();
@@ -204,16 +206,13 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
       setQueued(now.filter((w) => w.userId === userId));
     };
     chrome.storage.local.onChanged.addListener(onStorage);
-    void (async () => {
-      const draft = await readDraft();
-      // Anything typed while the draft loaded wins over it.
-      setText((typed) => typed || draft);
-      await refreshQueue();
+    const load = async () => {
       if (!navigator.onLine || !(await refreshSession())) {
         setLoadFailed(true);
         return;
       }
-      await sendQueue();
+      // Not waited for: a stalled send must not hold up what the popup shows.
+      void sendQueue();
       await Promise.all([
         reload(),
         (async () => {
@@ -224,8 +223,20 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
         })(),
         (async () => setFree((await loadPlan(userId))?.plan === 'free'))(),
       ]);
+    };
+    const onOnline = () => void load();
+    window.addEventListener('online', onOnline);
+    void (async () => {
+      const draft = await readDraft();
+      // Anything typed while the draft loaded wins over it.
+      setText((typed) => typed || draft);
+      await refreshQueue();
+      await load();
     })();
-    return () => chrome.storage.local.onChanged.removeListener(onStorage);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      chrome.storage.local.onChanged.removeListener(onStorage);
+    };
   }, [userId, reload, refreshQueue]);
 
   useEffect(() => {
@@ -235,7 +246,7 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
     el.style.height = `${el.scrollHeight}px`;
   }, [text]);
 
-  const view = useMemo(() => withQueued(summary, queued), [summary, queued]);
+  const view = useMemo(() => withQueued(summary, [...queued, ...justSent]), [summary, queued, justSent]);
 
   const resolved = picked ? resolveCategory(categories, picked).id : '';
   const category = categories.some((c) => c.id === resolved) ? resolved : categories[0].id;
@@ -382,6 +393,7 @@ function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void
         {!summary && (
           <p>{loadFailed ? "Couldn't load your earlier wins. New ones are kept and will sync later." : 'Loading your wins…'}</p>
         )}
+        {summary && loadFailed && <p>Couldn't refresh. These numbers are from last time.</p>}
         {summary && !view.today.length && <p>Your first win of the day goes here.</p>}
       </section>
 

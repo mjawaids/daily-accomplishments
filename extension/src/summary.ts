@@ -36,18 +36,6 @@ export function cacheSummary(userId: string, summary: Summary): Summary {
   return summary;
 }
 
-/** The summary with wins that have just been sent, so they don't vanish between
-    leaving the queue and the next answer from the server. */
-export function addSent(userId: string, summary: Summary, sent: Win[]): Summary {
-  const fresh = sent.filter((w) => !summary.times.includes(w.ts));
-  if (!fresh.length) return summary;
-  const midnight = startOfDay(Date.now());
-  return cacheSummary(userId, {
-    times: [...fresh.map((w) => w.ts), ...summary.times],
-    today: [...fresh.filter((w) => w.ts >= midnight), ...summary.today],
-  });
-}
-
 const PAGE = 1000; // the most rows Supabase returns at once by default
 
 async function fetchTimes(userId: string): Promise<number[]> {

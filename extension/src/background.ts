@@ -38,6 +38,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message !== GOOGLE_MESSAGE) return;
   (async () => {
     const signedIn = await signInWithGoogle();
+    // Wins kept from before this account last signed out.
+    if (signedIn) void sendQueue();
     // The popup usually closed when the Google window opened: bring it back.
     const failed = (await chrome.storage.session.get(AUTH_ERROR_KEY))[AUTH_ERROR_KEY];
     const popups = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.POPUP] });

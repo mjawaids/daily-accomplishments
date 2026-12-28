@@ -60,7 +60,7 @@ export async function revokeSession(token: string): Promise<void> {
   try {
     await supabase.auth.admin.signOut(token, 'local');
   } catch {
-    /* offline: the token expires by itself */
+    /* offline: the session stays open on the server, but its tokens are gone from here */
   }
 }
 

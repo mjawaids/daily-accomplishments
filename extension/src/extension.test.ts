@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_SELECTION, addSelection } from './draft';
-import { addSent, withQueued } from './summary';
+import { withQueued } from './summary';
 
 const insert = vi.fn();
 const storedUser = vi.fn();
@@ -118,12 +118,5 @@ describe('withQueued', () => {
     const view = withQueued(null, [{ id: 'a', text: 'A', categoryId: 'c', ts: Date.now() }]);
     expect(view.numbers).toBeNull();
     expect(view.today).toHaveLength(1);
-  });
-  it('keeps a win that was just sent, once', () => {
-    vi.stubGlobal('localStorage', { setItem: vi.fn() });
-    const w = { id: 'a', text: 'A', categoryId: 'c', ts: Date.now() };
-    const once = addSent('me', { times: [], today: [] }, [w]);
-    expect(once).toEqual({ times: [w.ts], today: [w] });
-    expect(addSent('me', once, [w])).toBe(once);
   });
 });
