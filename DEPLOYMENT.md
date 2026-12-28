@@ -52,6 +52,27 @@ App configuration (`VITE_*`, `SUPABASE_SERVICE_ROLE_KEY`,
 environment variables, not in GitHub. The build fails early if a required
 `VITE_*` variable is missing (`scripts/check-build-env.mjs`).
 
+## New accounts and Brevo
+
+Every new account joins the DailyWins list in Brevo (list 13) within about 15
+minutes. The sign-in screen says so. Subscriptions are managed in Brevo, and
+someone who unsubscribed there is not added again.
+
+ibexoft.com does the work, because Brevo accepts API calls only from known
+server addresses. A code snippet there calls the database function
+`brevo_signups()` with a key, adds the accounts it gets back to Brevo, and
+reports them done. Status, errors and a *Check now* button are in WordPress
+under **Settings > App sign-ups to Brevo**.
+
+- The database holds only the key's SHA-256 (`brevo_sync.key_sha256`). If the
+  site ever makes a new key, copy the fingerprint from that settings page into
+  that column.
+- Accounts created before `brevo_sync.since` are never handed out.
+- To pause it, switch the snippet off in WordPress. Accounts created meanwhile
+  are added when it is switched on again.
+- When someone asks for their account to be deleted, delete their contact in
+  Brevo too.
+
 ## Manual redeploy
 
 GitHub > Actions > Deploy > Run workflow (branch `main`).

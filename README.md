@@ -96,7 +96,7 @@ Node 22 is pinned in `.nvmrc` — `@supabase/supabase-js` declares `engines: nod
 > Server-side secrets (no `VITE_` prefix) must be set in your host's dashboard, never in client code.
 
 ### 3. Database
-Apply the SQL in `supabase/migrations/` to your project (via the Supabase SQL editor or CLI). This creates the `accomplishments`, `categories`, `profiles`, `user_settings` and `notification_log` tables, plus the RLS policies, triggers and RPC functions around them. In production you never apply these by hand: the deploy workflow does it (see [DEPLOYMENT.md](DEPLOYMENT.md)).
+Apply the SQL in `supabase/migrations/` to your project (via the Supabase SQL editor or CLI). This creates the `accomplishments`, `categories`, `profiles`, `user_settings`, `notification_log`, `brevo_sync` and `brevo_signups` tables, plus the RLS policies, triggers and RPC functions around them. In production you never apply these by hand: the deploy workflow does it (see [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ### 4. Enable Google sign-in (optional)
 1. Create an OAuth client in Google Cloud Console (Web application) with redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`.
@@ -333,6 +333,10 @@ user_settings (
 -- Reminder send ledger (server-only; RLS with no policies)
 notification_log (...)
 
+-- Which new accounts have been handed to Brevo (server-only; RLS with no policies)
+brevo_signups (user_id uuid PRIMARY KEY, result text, done_at timestamptz)
+brevo_sync (key_sha256 text, since timestamptz)   -- one row
+
 -- Subscription state (auto-created on signup; written by the Paddle webhook, or by
 -- hand for free Pro: see WEBHOOK_SETUP.md)
 profiles (
@@ -348,7 +352,7 @@ profiles (
   ...
 )
 ```
-`accomplishments`, `categories`, `user_settings` and `profiles` enforce Row Level Security so users only ever see their own rows. `notification_log` is reachable only through the service role. Reminder scheduling and category deletion go through Postgres functions (`claim_due_evening_reminders`, `delete_category`, and others).
+`accomplishments`, `categories`, `user_settings` and `profiles` enforce Row Level Security so users only ever see their own rows. `notification_log`, `brevo_signups` and `brevo_sync` are reachable only through the service role. Reminder scheduling and category deletion go through Postgres functions (`claim_due_evening_reminders`, `delete_category`, and others). New accounts join the DailyWins email list in Brevo through `brevo_signups()`: see [DEPLOYMENT.md](DEPLOYMENT.md#new-accounts-and-brevo).
 
 ## 🔄 Offline Behavior
 
