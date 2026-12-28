@@ -9,6 +9,7 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-extension
 dist-ssr
 *.local
 
@@ -29,6 +30,9 @@ dist-ssr
 
 # npm run ui:check output
 ui-shots
+
+# npm run extension:check output
+extension-shots
 
 # Android upload key (kept out of git; CI restores it from secrets)
 *.jks

@@ -11,6 +11,9 @@
     "typecheck:functions": "tsc --noEmit -p tsconfig.netlify.json",
     "test": "vitest run",
     "ui:check": "node scripts/ui-check.mjs",
+    "build:extension": "vite build -c extension/vite.config.ts",
+    "typecheck:extension": "tsc --noEmit -p extension/tsconfig.json",
+    "extension:check": "node scripts/extension-check.mjs",
     "typecheck:ui-check": "tsc --noEmit --allowJs --checkJs --strict --module esnext --moduleResolution bundler --target es2022 --skipLibCheck --types vite/client scripts/ui-check/scenarios.mjs"
   },
   "dependencies": {
@@ -25,7 +28,10 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
     "@eslint/js": "^9.9.1",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
     "@netlify/functions": "^6.0.0",
+    "@types/chrome": "^0.3.10",
     "@types/node": "^22.20.3",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",

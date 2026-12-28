@@ -1,0 +1,431 @@
+/* The toolbar popup: sign in, then log a win in one step. */
+/* eslint-disable react-refresh/only-export-components -- an entry file, never hot-reloaded */
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import '../../src/styles/dailywins.css';
+import './popup.css';
+import { CatGlyph, GoogleG, Icon, Logo } from '../../src/components/dw/icons';
+import type { IconName } from '../../src/components/dw/icons';
+import { IS_MAC } from '../../src/components/dw/keys';
+import { useResolvedTheme } from '../../src/components/dw/useDevice';
+import {
+  DEFAULT_CATEGORIES,
+  catColorVar,
+  ensureCategories,
+  readCachedCategories,
+  resolveCategory,
+  writeCachedCategories,
+} from '../../src/lib/categories';
+import type { Category } from '../../src/lib/categories';
+import { IBEXOFT_PRIVACY_PATH, ibexoftUrl, jawaidUrl } from '../../src/lib/links';
+import { loadPlan } from '../../src/lib/plan';
+import { timeLabel } from '../../src/lib/winsData';
+import { readDraft, writeDraft } from './draft';
+import { AUTH_ERROR_KEY, GOOGLE_MESSAGE } from './google';
+import { GET_PRO_URL, OPEN_APP_URL, SIGN_UP_URL } from './links';
+import { QUEUE_KEY, enqueue, readQueue, sendQueue } from './queue';
+import type { QueuedWin } from './queue';
+import { fetchSummary, readCachedSummary, withQueued } from './summary';
+import type { Summary } from './summary';
+import { SESSION_KEY, refreshSession, storedUser, supabase } from './supabase';
+
+const LAST_CATEGORY_KEY = 'dw_last_category';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+interface Note {
+  text: string;
+  icon: IconName;
+  error?: boolean;
+}
+
+/** Announced to screen readers: errors at once, the rest politely. */
+function NoteLine({ note }: { note: Note | null }) {
+  return (
+    <div className={'dw-ext-note' + (note?.error ? ' error' : '')} role={note?.error ? 'alert' : 'status'}>
+      {note && (
+        <>
+          <Icon name={note.icon} size={17} sw={2.4} />
+          <span>{note.text}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    // Google sign-in runs while this popup is closed; its error waits here.
+    void (async () => {
+      const stored = (await chrome.storage.session.get(AUTH_ERROR_KEY))[AUTH_ERROR_KEY];
+      if (typeof stored !== 'string') return;
+      setError(stored);
+      await chrome.storage.session.remove(AUTH_ERROR_KEY);
+    })();
+  }, []);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (err) setError(navigator.onLine ? err.message : "You're offline. Connect to the internet to sign in.");
+    else onSignedIn();
+  };
+
+  const google = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      await chrome.runtime.sendMessage(GOOGLE_MESSAGE);
+      const stored = (await chrome.storage.session.get(AUTH_ERROR_KEY))[AUTH_ERROR_KEY];
+      if (typeof stored === 'string') setError(stored);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main>
+      <div className="dw-ext-head">
+        <Logo size={30} fontSize={20} />
+      </div>
+      <div className="dw-ext-intro">
+        <h1 className="dw-display">Log wins as they happen</h1>
+        <p>Sign in to save what you got done from any page.</p>
+      </div>
+      <button type="button" className="dw-oauth" onClick={google} disabled={busy}>
+        <GoogleG />
+        Continue with Google
+      </button>
+      <div className="dw-divider">or</div>
+      <form onSubmit={submit}>
+        <div className="dw-field">
+          <label htmlFor="email">Email</label>
+          <div className="dw-inputrow">
+            <Icon name="mail" size={18} />
+            <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+        </div>
+        <div className="dw-field">
+          <label htmlFor="password">Password</label>
+          <div className="dw-inputrow">
+            <Icon name="lock" size={18} />
+            <input
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+        </div>
+        <button type="submit" className="dw-btn block" disabled={busy}>
+          {busy ? 'Please wait…' : 'Sign in'}
+        </button>
+        <NoteLine note={error ? { text: error, icon: 'alert', error: true } : null} />
+      </form>
+      <p className="dw-ext-signup">
+        New to DailyWins?{' '}
+        <a className="dw-inline-link" href={SIGN_UP_URL} target="_blank" rel="noopener">
+          Create a free account
+        </a>
+        <br />
+        <a className="dw-inline-link" href={ibexoftUrl(IBEXOFT_PRIVACY_PATH, 'legal', 'browser-extension')} target="_blank" rel="noopener">
+          Privacy Policy
+        </a>
+      </p>
+    </main>
+  );
+}
+
+function Composer({ userId, onSignOut }: { userId: string; onSignOut: () => void }) {
+  const [text, setText] = useState('');
+  const [yesterday, setYesterday] = useState(false);
+  const [categories, setCategories] = useState<Category[]>(() => readCachedCategories(userId) || DEFAULT_CATEGORIES);
+  const [picked, setPicked] = useState(() => localStorage.getItem(LAST_CATEGORY_KEY) || '');
+  const [summary, setSummary] = useState<Summary | null>(() => readCachedSummary(userId));
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [queued, setQueued] = useState<QueuedWin[]>([]);
+  const [free, setFree] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState<Note | null>(null);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+
+  const refreshQueue = useCallback(async () => {
+    setQueued((await readQueue()).filter((w) => w.userId === userId));
+  }, [userId]);
+
+  const reload = useCallback(async () => {
+    try {
+      setSummary(await fetchSummary(userId));
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    const onStorage = (changes: Record<string, chrome.storage.StorageChange>) => {
+      if (changes[QUEUE_KEY]) void refreshQueue();
+    };
+    chrome.storage.local.onChanged.addListener(onStorage);
+    void (async () => {
+      const draft = await readDraft();
+      // Anything typed while the draft loaded wins over it.
+      setText((typed) => typed || draft);
+      await refreshQueue();
+      if (!navigator.onLine || !(await refreshSession())) {
+        setLoadFailed(true);
+        return;
+      }
+      await sendQueue();
+      await Promise.all([
+        reload(),
+        (async () => {
+          const loaded = await ensureCategories(userId);
+          if (!loaded?.length) return;
+          setCategories(loaded);
+          writeCachedCategories(userId, loaded);
+        })(),
+        (async () => setFree((await loadPlan(userId))?.plan === 'free'))(),
+      ]);
+    })();
+    return () => chrome.storage.local.onChanged.removeListener(onStorage);
+  }, [userId, reload, refreshQueue]);
+
+  useEffect(() => {
+    const el = textarea.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
+
+  const view = useMemo(() => (summary || queued.length ? withQueued(summary ?? { times: [], today: [] }, queued) : null), [summary, queued]);
+
+  const resolved = picked ? resolveCategory(categories, picked).id : '';
+  const category = categories.some((c) => c.id === resolved) ? resolved : categories[0].id;
+
+  const change = (value: string) => {
+    setText(value);
+    setNote(null);
+    void writeDraft(value);
+  };
+
+  const save = async () => {
+    const trimmed = text.trim();
+    if (!trimmed || saving) return;
+    setSaving(true);
+    const win: QueuedWin = {
+      id: crypto.randomUUID(),
+      userId,
+      text: trimmed,
+      categoryId: category,
+      ts: Date.now() - (yesterday ? DAY_MS : 0),
+    };
+    try {
+      await enqueue(win);
+    } catch (err) {
+      console.error('Could not save the win:', err);
+      setNote({ text: "Couldn't save your win. Please try again.", icon: 'alert', error: true });
+      setSaving(false);
+      return;
+    }
+    // Safe on this device from here on, even if the popup closes.
+    setText('');
+    setYesterday(false);
+    localStorage.setItem(LAST_CATEGORY_KEY, category);
+    await writeDraft('');
+    await sendQueue();
+    const sent = !(await readQueue()).some((w) => w.id === win.id);
+    setNote(
+      sent
+        ? { text: 'Win logged. Nice work!', icon: 'check' }
+        : { text: "Saved on this device. It will sync later.", icon: 'sync' }
+    );
+    if (sent) await reload();
+    await refreshQueue();
+    setSaving(false);
+    textarea.current?.focus();
+  };
+
+  return (
+    <main>
+      <h1 className="dw-sr-only">Log a win</h1>
+      <div className="dw-ext-head">
+        <Logo size={30} fontSize={20} />
+        {view && view.streak > 0 && (
+          <span className="dw-streak">
+            <Icon name="flame" size={16} sw={2.2} />
+            <span>
+              <span className="n">{view.streak}</span> day streak
+            </span>
+          </span>
+        )}
+      </div>
+
+      <form
+        className="dw-composer open"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <div className="row1">
+          <textarea
+            ref={textarea}
+            autoFocus
+            rows={2}
+            value={text}
+            placeholder="What did you get done today?"
+            aria-label="What did you get done?"
+            onChange={(e) => change(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void save();
+            }}
+          />
+        </div>
+        <div className="tools">
+          <div className="dw-catpick" role="group" aria-label="Category">
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={'dw-chip selectable sm' + (c.id === category ? ' active' : '')}
+                style={catColorVar(c)}
+                aria-pressed={c.id === category}
+                onClick={() => setPicked(c.id)}
+              >
+                <CatGlyph cat={c} size={17} />
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <div className="dw-ext-save">
+            <div className="dw-segment" role="group" aria-label="Day">
+              <button type="button" className={yesterday ? '' : 'active'} aria-pressed={!yesterday} onClick={() => setYesterday(false)}>
+                Today
+              </button>
+              <button type="button" className={yesterday ? 'active' : ''} aria-pressed={yesterday} onClick={() => setYesterday(true)}>
+                Yesterday
+              </button>
+            </div>
+            <button
+              type="submit"
+              className="dw-btn"
+              disabled={!text.trim() || saving}
+              title={IS_MAC ? '⌘ + Enter' : 'Ctrl + Enter'}
+              aria-keyshortcuts={IS_MAC ? 'Meta+Enter' : 'Control+Enter'}
+            >
+              <Icon name="check" size={16} sw={2.6} />
+              {saving ? 'Saving…' : 'Log win'}
+            </button>
+          </div>
+        </div>
+      </form>
+      <NoteLine note={note} />
+
+      <section className="dw-ext-today" aria-busy={!view && !loadFailed}>
+        <h2>
+          <span>Today</span>
+          {view && <span>{view.week === 1 ? '1 win this week' : `${view.week} wins this week`}</span>}
+        </h2>
+        {view?.today.length ? (
+          <ul tabIndex={0} aria-label="Today's wins">
+            {view.today.map((w) => (
+              <li key={w.id}>
+                <CatGlyph cat={resolveCategory(categories, w.categoryId)} size={20} />
+                <span className="text">{w.text}</span>
+                <span className="time">{queued.some((q) => q.id === w.id) ? 'Waiting to sync' : timeLabel(w.ts)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>
+            {view
+              ? 'Your first win of the day goes here.'
+              : loadFailed
+                ? "Couldn't load your wins. You can still log one, and it will sync later."
+                : 'Loading your wins…'}
+          </p>
+        )}
+      </section>
+
+      {free && (
+        <a className="dw-ext-pro" href={GET_PRO_URL} target="_blank" rel="noopener">
+          <Icon name="star" size={17} sw={2.2} />
+          <span>See every win you've ever logged</span>
+          <b>Get Pro</b>
+        </a>
+      )}
+
+      <div className="dw-ext-foot">
+        <a className="dw-linkbtn" href={OPEN_APP_URL} target="_blank" rel="noopener">
+          Open DailyWins
+          <Icon name="external" size={15} sw={2.2} />
+        </a>
+        <button type="button" className="dw-linkbtn" onClick={onSignOut}>
+          Sign out
+        </button>
+      </div>
+      <div className="dw-credit">
+        <span className="dw-credit-part">
+          Developed<span aria-hidden="true"> with ❤️</span> by{' '}
+          <a href={jawaidUrl('browser-extension')} target="_blank" rel="noopener">
+            Jawaid
+          </a>
+        </span>{' '}
+        ·{' '}
+        <span className="dw-credit-part">
+          Powered<span aria-hidden="true"> 🚀</span> by{' '}
+          <a href={ibexoftUrl('/', 'credit', 'browser-extension')} target="_blank" rel="noopener">
+            Ibexoft
+          </a>
+        </span>
+      </div>
+    </main>
+  );
+}
+
+function Popup() {
+  const theme = useResolvedTheme('sync');
+  /** undefined until storage has been read. */
+  const [userId, setUserId] = useState<string | null | undefined>(undefined);
+
+  const readUser = useCallback(async () => setUserId((await storedUser())?.id ?? null), []);
+
+  useEffect(() => {
+    void chrome.action.setBadgeText({ text: '' });
+    void readUser();
+    // Signed in by the service worker, or signed out because the session ended.
+    const onStorage = (changes: Record<string, chrome.storage.StorageChange>) => {
+      if (changes[SESSION_KEY]) void readUser();
+    };
+    chrome.storage.local.onChanged.addListener(onStorage);
+    return () => chrome.storage.local.onChanged.removeListener(onStorage);
+  }, [readUser]);
+
+  const signOut = async () => {
+    // This browser only: the app stays signed in everywhere else.
+    await supabase.auth.signOut({ scope: 'local' });
+    await chrome.storage.local.remove([SESSION_KEY]);
+    localStorage.clear();
+    await writeDraft('');
+    await readUser();
+  };
+
+  return (
+    <div className="dw-app dw-ext" data-device="popup" data-theme={theme} data-accent="sunrise" data-font="bricolage">
+      {userId === null && <SignIn onSignedIn={readUser} />}
+      {userId && <Composer key={userId} userId={userId} onSignOut={() => void signOut()} />}
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<Popup />);

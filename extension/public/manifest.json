@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "DailyWins: Log Your Daily Wins",
+  "short_name": "DailyWins",
+  "version": "1.0.0",
+  "description": "Log what you got done today without leaving the page. Save a win in seconds, keep your streak, and see it all in DailyWins.",
+  "homepage_url": "https://ibexoft.com/products/dailywins/",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Log a win",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+W" }
+    }
+  },
+  "permissions": ["storage", "identity", "contextMenus", "alarms"]
+}

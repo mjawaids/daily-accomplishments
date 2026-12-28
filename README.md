@@ -26,6 +26,7 @@ A calm, celebratory Progressive Web App for logging your daily wins — part ach
 ### 📱 Progressive Web App
 - **Installable** — Full web manifest + multi-resolution favicons/icons; installs as a native-like app on mobile and desktop. An **Install app** button appears on the sign-in screen, in the desktop sidebar, in the mobile Timeline header and in Profile whenever this device can install: in Chrome, Edge and Samsung Internet it opens the browser's install dialog; on iPhone/iPad and in Safari 17+ on macOS (which have no install API) it shows the Add to Home Screen / Add to Dock steps. It hides once the app is installed, and in browsers with no install path (Firefox).
 - **Google Play app** — The Android app on Google Play (`com.ibexoft.dailywins`) is a Trusted Web Activity that opens this site full screen, built by Bubblewrap in `.github/workflows/android.yml` from `android/twa-manifest.json`. It is consumption-only: inside it the `/checkout-success` page and Get Pro links are hidden or ignored, locked features open a sheet that describes Pro without a price or link, and links to our own sites become an email address, plain text or a version of the page without its site menu (`src/lib/playBuild.ts`), as Google Play's Payments policy requires without Play Billing. See [android/README.md](android/README.md).
+- **Browser extension** — A toolbar popup for Chrome and Edge that logs a win from any page: pick a category, today or yesterday, and save. It shows the streak and today's wins, turns text selected on a page into a win from the right-click menu, and keeps wins on the device until the server has them. Same accounts and database as the app. See [extension/README.md](extension/README.md).
 - **Offline-first** — Works fully offline using IndexedDB; changes apply optimistically. A small status pill says when you're offline and how many changes are waiting to sync, with a Sync now button once you're back.
 - **Background sync** — Pending offline changes sync automatically when you reconnect.
 - **Update prompt** — When a new version is deployed, a banner offers a Reload button (see [Updates and caching](#7-updates-and-caching)).
@@ -211,6 +212,9 @@ npm run lint     # run ESLint
 npm test         # run unit tests (Vitest)
 npm run typecheck:functions   # typecheck the Netlify functions
 npm run ui:check # screenshot screens (phone/desktop × light/dark) to ui-shots/ + axe WCAG 2.2 AA scan
+npm run build:extension       # build the browser extension to dist-extension/
+npm run extension:check       # use the extension in Chromium against a fake Supabase; screenshots in extension-shots/
+npm run typecheck:extension   # typecheck the browser extension
 npm run typecheck:ui-check    # typecheck the ui:check fixtures against the database types
 ```
 
@@ -222,12 +226,13 @@ npm run typecheck:ui-check    # typecheck the ui:check fixtures against the data
 daily-accomplishments/
 ├── .claude/skills/ui-ux/SKILL.md  # UI/UX playbook for Claude: design rules, checklist, Claude Design handoff
 ├── .github/workflows/
-│   ├── ci.yml                     # PR checks: lint, tests, typecheck (functions + ui:check fixtures), build, migration dry-run
+│   ├── ci.yml                     # PR checks: lint, tests, typecheck (functions, ui:check fixtures, extension), builds, migration dry-run
 │   ├── deploy.yml                 # main: migrate, deploy to Netlify, tag + release
 │   └── android.yml                # Google Play app: Bubblewrap TWA build -> signed .aab artifact
 ├── android/
 │   ├── twa-manifest.json          # Play app (TWA) config: package, start URL, colors, signing alias
 │   └── README.md                  # Building, signing, assetlinks and the no-checkout rule
+├── extension/                     # Browser extension (Chrome, Edge): popup, service worker, manifest, README
 ├── public/
 │   ├── manifest.json              # PWA manifest
 │   ├── .well-known/assetlinks.json # Digital Asset Links: lets the Play app open full screen; keeps Get Pro links out of it
@@ -288,6 +293,7 @@ daily-accomplishments/
 ├── netlify/lib/*.test.ts          # Webhook tests (kept out of functions/, where every file is deployed)
 ├── scripts/
 │   ├── check-build-env.mjs        # Fails the Netlify build if required VITE_* vars are missing
+│   ├── extension-check.mjs        # npm run extension:check: uses the built extension in Chromium, screenshots + axe
 │   ├── ui-check.mjs               # npm run ui:check: screenshots + axe accessibility scan
 │   └── ui-check/                  # Fake Supabase, fixture scenarios and a PWA-update stub for ui:check
 └── vite.config.ts                 # Vite + PWA (Workbox) config; injects __APP_VERSION__
