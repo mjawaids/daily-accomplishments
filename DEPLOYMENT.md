@@ -77,7 +77,7 @@ under **Settings > App sign-ups to Brevo**.
   `delete from public.brevo_sync;` after the migrations. Without that row the
   function answers nobody; with it, ibexoft.com's key would work there.
 - When someone asks for their account to be deleted, delete their contact in
-  Brevo too.
+  Brevo too, after the account (the sync could add a waiting account back).
 
 ## Manual redeploy
 
