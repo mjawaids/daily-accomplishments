@@ -67,7 +67,8 @@ under **Settings > App sign-ups to Brevo**.
 - The database holds only the key's SHA-256 (`brevo_sync.key_sha256`). If the
   site ever makes a new key, copy the fingerprint from that settings page into
   that column.
-- Accounts created before `brevo_sync.since` are never handed out.
+- Accounts created before `brevo_sync.since` (an hour after the migration ran, so
+  the sign-in screen's notice is live first) are never handed out.
 - To pause it, switch the snippet off in WordPress. Accounts created meanwhile
   are added when it is switched on again.
 - When someone asks for their account to be deleted, delete their contact in

@@ -5,7 +5,8 @@
    accounts still waiting; the next call reports what became of them. An account
    waits until it is reported, so an outage on either side loses nobody.
 
-   Only accounts created after this migration are ever handed out.
+   Only accounts created from an hour after this migration are ever handed out:
+   by then the sign-in screen that tells people about the emails is live.
 
    Additive, so it is safe to apply before the code that goes with it. */
 
@@ -29,8 +30,8 @@ alter table public.brevo_sync enable row level security;
 alter table public.brevo_signups enable row level security;
 revoke all on public.brevo_sync, public.brevo_signups from anon, authenticated;
 
-insert into public.brevo_sync (key_sha256)
-values ('7e68c3a2dfca6e390aca850e700d1cebb7992c06b3b9ac290d4a24671b1699e7')
+insert into public.brevo_sync (key_sha256, since)
+values ('7e68c3a2dfca6e390aca850e700d1cebb7992c06b3b9ac290d4a24671b1699e7', now() + interval '1 hour')
 on conflict (id) do nothing;
 
 /* p_done: [{"id": <user id>, "result": "added" | "unsubscribed" | "refused"}].
