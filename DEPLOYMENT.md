@@ -68,9 +68,14 @@ under **Settings > App sign-ups to Brevo**.
   site ever makes a new key, copy the fingerprint from that settings page into
   that column.
 - Accounts created before `brevo_sync.since` (an hour after the migration ran, so
-  the sign-in screen's notice is live first) are never handed out.
+  the sign-in screen's notice is live first) are never handed out. If the deploy
+  that brings this migration fails after it, set `since` later, to when the
+  notice is live.
 - To pause it, switch the snippet off in WordPress. Accounts created meanwhile
   are added when it is switched on again.
+- In a copy of DailyWins on another Supabase project, run
+  `delete from public.brevo_sync;` after the migrations. Without that row the
+  function answers nobody; with it, ibexoft.com's key would work there.
 - When someone asks for their account to be deleted, delete their contact in
   Brevo too.
 

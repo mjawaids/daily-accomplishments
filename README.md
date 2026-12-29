@@ -96,7 +96,7 @@ Node 22 is pinned in `.nvmrc` — `@supabase/supabase-js` declares `engines: nod
 > Server-side secrets (no `VITE_` prefix) must be set in your host's dashboard, never in client code.
 
 ### 3. Database
-Apply the SQL in `supabase/migrations/` to your project (via the Supabase SQL editor or CLI). This creates the `accomplishments`, `categories`, `profiles`, `user_settings`, `notification_log`, `brevo_sync` and `brevo_signups` tables, plus the RLS policies, triggers and RPC functions around them. In production you never apply these by hand: the deploy workflow does it (see [DEPLOYMENT.md](DEPLOYMENT.md)).
+Apply the SQL in `supabase/migrations/` to your project (via the Supabase SQL editor or CLI). This creates the `accomplishments`, `categories`, `profiles`, `user_settings`, `notification_log`, `brevo_sync` and `brevo_signups` tables, plus the RLS policies, triggers and RPC functions around them. Then run `delete from public.brevo_sync;`: that row lets ibexoft.com read new accounts for the DailyWins email list, which your own copy doesn't want. In production you never apply these by hand: the deploy workflow does it (see [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ### 4. Enable Google sign-in (optional)
 1. Create an OAuth client in Google Cloud Console (Web application) with redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`.
