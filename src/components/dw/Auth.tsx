@@ -50,7 +50,10 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin', checkoutIn
         const { error: err } = await supabase.auth.signUp({
           email,
           password,
-          ...(checkoutIntent ? { options: { emailRedirectTo: returnTo } } : {}),
+          options: {
+            ...(name.trim() ? { data: { full_name: name.trim() } } : {}),
+            ...(checkoutIntent ? { emailRedirectTo: returnTo } : {}),
+          },
         });
         if (err) throw err;
         // carry the chosen name into local prefs so Profile shows it
@@ -263,7 +266,8 @@ export function Auth({ onAuthSuccess, onBack, initialMode = 'signin', checkoutIn
                 Privacy Policy
                 <span className="dw-sr-only"> (opens in a new tab)</span>
               </a>
-              .
+              . {/* On both tabs: Google makes a new account from Sign in too. */}
+              New accounts get product news and offers by email. You can unsubscribe at any time.
             </p>
             <p style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', marginTop: 8, lineHeight: 1.6 }}>
               Need help?{' '}

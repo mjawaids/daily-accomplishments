@@ -38,6 +38,7 @@ const DELETED: { icon: IconName; text: string }[] = [
   { icon: 'check', text: 'Every win you have logged, with its text, category and date' },
   { icon: 'flag', text: 'Your categories, reminder time and time zone' },
   { icon: 'bell', text: 'Your push notification registration, so reminders stop on every device' },
+  { icon: 'mail', text: 'Your entry on the DailyWins email list' },
 ];
 
 const KEPT: { icon: IconName; text: string }[] = [
