@@ -26,6 +26,13 @@ jobs:
       - run: npm run typecheck:functions
       - run: npm run typecheck:ui-check
       - run: npm run build
+      # The browser extension is uploaded to the stores by hand; this only
+      # proves that it still builds. The values are stand-ins.
+      - run: npm run typecheck:extension
+      - run: npm run build:extension
+        env:
+          VITE_SUPABASE_URL: https://ci.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci
 
   migrations:
     runs-on: ubuntu-latest

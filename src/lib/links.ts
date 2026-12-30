@@ -17,7 +17,8 @@ export type LinkPlacement =
   | 'profile'
   | 'timeline'
   | 'pro-sheet'
-  | 'page-footer';
+  | 'page-footer'
+  | 'browser-extension';
 
 /** The DailyWins page on ibexoft.com, at its prices. Never link to it in the
     Google Play app: it leads to a checkout (lib/playBuild.ts). */
