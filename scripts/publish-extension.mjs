@@ -43,14 +43,16 @@ function need(env, names) {
 async function request(ctx, what, url, options = {}) {
   const tries = (options.method ?? 'GET') === 'GET' ? 4 : 1;
   for (let i = 1; ; i++) {
-    let res;
+    let res, text;
     try {
       res = await ctx.fetch(url, { ...options, signal: AbortSignal.timeout(120_000) });
+      text = await res.text();
     } catch (error) {
+      res = null;
       if (i >= tries) throw new Error(`${what}: no answer (${error.message}).`);
     }
-    if (res && (res.status < 500 || i >= tries)) {
-      const text = await res.text();
+    const busy = res && (res.status >= 500 || [408, 429].includes(res.status));
+    if (res && (!busy || i >= tries)) {
       let body = null;
       try {
         body = JSON.parse(text);

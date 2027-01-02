@@ -109,6 +109,19 @@ describe('Edge', () => {
     const s = store({ ...uploaded, [SUBMIT]: [[202, undefined, { Location: 'op2' }]], [`GET ${BASE}/operations/op2`]: [[200, failed]] });
     await expect(run('publish', 'edge', s.options)).rejects.toThrow(/still reviewing a submission.*1\.1\.0 was not submitted.*publish and edge/);
   });
+  it('asks again when a status check is throttled, but never repeats an upload', async () => {
+    const status = `GET ${BASE}/draft/package/operations/op1`;
+    const s = store({
+      ...uploaded,
+      [status]: [[429], [200, { status: 'Succeeded' }]],
+      [SUBMIT]: [[202, undefined, { Location: 'op2' }]],
+      [`GET ${BASE}/operations/op2`]: [[200, { status: 'Succeeded' }]],
+    });
+    expect(await run('publish', 'edge', s.options)).toMatch(/Edge has 1\.1\.0/);
+    const busy = store({ [UPLOAD]: [[429]] });
+    await expect(run('publish', 'edge', busy.options)).rejects.toThrow(/429/);
+    expect(busy.sent()).toEqual([UPLOAD]);
+  });
   it('does not submit when the upload fails', async () => {
     const s = store({ ...uploaded, [`GET ${BASE}/draft/package/operations/op1`]: [[200, { status: 'Failed', message: 'bad zip' }]] });
     await expect(run('publish', 'edge', s.options)).rejects.toThrow(/bad zip/);
