@@ -57,12 +57,11 @@ stores. A merge that doesn't raise the version sends nothing.
   [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview).
   No reviewer notes are sent with an Edge update.
 - The stores are separate jobs, so one can fail while the other goes through. The
-  failed job says why. After fixing it, use **Re-run failed jobs** on that run.
-- If the app's deploy fails or is replaced by a newer one, nothing is sent. Once the
-  site is up to date, run the workflow by hand with **publish**.
-- If a store is still reviewing an earlier version, the new one is not submitted.
-  Re-run that store's job when the review is finished, or run the workflow by hand
-  with **publish** and that store picked. The two stores can be on different versions.
+  failed job says why: the keys, a failed check, an app deploy that failed or was
+  replaced, or an earlier version still in review (that store then gets nothing).
+- Once the cause is fixed, run the workflow by hand with **publish** and that store
+  picked. It sends what `main` has now. Re-running the failed job would send the
+  package as it was at that merge. The two stores can be on different versions.
 - To upload by hand instead, zip the contents of `dist-extension/` with
   `manifest.json` at the top level, or download the `extension` artifact of the run.
 

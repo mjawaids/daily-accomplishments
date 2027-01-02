@@ -107,7 +107,7 @@ describe('Edge', () => {
   it('says what to do when an earlier version is in review', async () => {
     const failed = { status: 'Failed', errorCode: 'InProgressSubmission', message: 'x' };
     const s = store({ ...uploaded, [SUBMIT]: [[202, undefined, { Location: 'op2' }]], [`GET ${BASE}/operations/op2`]: [[200, failed]] });
-    await expect(run('publish', 'edge', s.options)).rejects.toThrow(/still reviewing an earlier version.*Re-run failed jobs/);
+    await expect(run('publish', 'edge', s.options)).rejects.toThrow(/still reviewing a submission.*1\.1\.0 was not submitted.*publish and edge/);
   });
   it('does not submit when the upload fails', async () => {
     const s = store({ ...uploaded, [`GET ${BASE}/draft/package/operations/op1`]: [[200, { status: 'Failed', message: 'bad zip' }]] });

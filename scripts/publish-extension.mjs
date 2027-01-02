@@ -132,7 +132,7 @@ async function publishChrome(ctx, zip, version) {
     if (waiting.includes(version)) return `Chrome already has ${version} (${submitted.state}). Nothing sent.`;
     throw new Error(
       `Chrome still has an earlier version (${waiting.join(', ') || 'unknown'}, ${submitted.state}), so ${version} was not sent. ` +
-        'When that one is finished, use "Re-run failed jobs" on this run.',
+        'When that one is finished, run this workflow by hand with publish and chrome.',
     );
   }
 
@@ -179,7 +179,7 @@ function edgeRefused(what, res) {
   if (res.status === 401 || res.status === 403) {
     return new Error(
       `Edge refused the keys (HTTP ${res.status}). Edge API keys expire: create a new one in Partner Center > Microsoft Edge > Publish API, ` +
-        'save it as EDGE_API_KEY in the extension-stores environment, then use "Re-run failed jobs" on this run.',
+        'save it as EDGE_API_KEY in the extension-stores environment, then run this workflow by hand with publish and edge.',
     );
   }
   return refused(what, res);
@@ -229,8 +229,8 @@ async function publishEdge(ctx, zip, version) {
   } catch (error) {
     if (error.code !== 'InProgressSubmission') throw error;
     throw new Error(
-      `Edge is still reviewing an earlier version, so ${version} was not submitted. ` +
-        'When that review is finished, use "Re-run failed jobs" on this run.',
+      `Edge is still reviewing a submission. If Partner Center shows that it is ${version}, there is nothing to do. ` +
+        `If it is an earlier version, ${version} was not submitted: when the review is finished, run this workflow by hand with publish and edge.`,
     );
   }
   return `Edge has ${version} and will review it.`;
