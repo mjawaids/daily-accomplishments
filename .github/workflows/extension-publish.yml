@@ -53,6 +53,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to see whether the deploy went through
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,6 +83,24 @@ jobs:
           name: extension
           path: extension.zip
           if-no-files-found: error
+      # The new version may need this merge's database changes. A run by hand
+      # doesn't wait.
+      - name: Wait for this merge to be live
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 80); do
+            result="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --commit "$GITHUB_SHA" --event push --limit 1 \
+              --json status,conclusion --jq '.[0] | if .status == "completed" then .conclusion else "" end' || true)"
+            case "$result" in
+              success) exit 0 ;;
+              '') sleep 15 ;;
+              *) break ;;
+            esac
+          done
+          echo "::error::The deploy of this merge (deploy.yml) did not go through (${result:-still running after 20 minutes}), so the extension was not sent. Once it has, use Re-run failed jobs here."
+          exit 1
 
   store:
     name: ${{ matrix.store }}
@@ -94,12 +115,6 @@ jobs:
       fail-fast: false # one store's refusal doesn't stop the other
       matrix:
         store: ${{ fromJSON((inputs.store || 'both') == 'both' && '["chrome","edge"]' || format('["{0}"]', inputs.store)) }}
-    # One submission per store at a time, never stopped halfway. GitHub cancels a
-    # waiting job when another joins its group, so only runs that publish share
-    # one: the newer of two waiting versions is the one to send.
-    concurrency:
-      group: ${{ needs.plan.outputs.publish == 'true' && format('extension-{0}', matrix.store) || format('extension-check-{0}-{1}', matrix.store, github.run_id) }}
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

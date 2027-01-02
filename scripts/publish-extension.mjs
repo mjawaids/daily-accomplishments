@@ -268,6 +268,12 @@ async function main([command, target, zipPath]) {
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `raised=${raised}\n`);
     return `Extension version: ${before ?? 'none'} before, ${version} now. ${raised ? 'Publishing.' : 'Not raised, so nothing is published.'}`;
   }
+  if (command === 'publish') {
+    // Two merges close together, or an old run started again: only the newest goes.
+    execFileSync('git', ['fetch', '--quiet', '--depth=1', 'origin', 'main']);
+    const newest = JSON.parse(execFileSync('git', ['show', `FETCH_HEAD:${MANIFEST}`], { encoding: 'utf8' })).version;
+    if (compareVersions(newest, version) > 0) return `main has ${newest} now, so ${version} was not sent to ${target}.`;
+  }
   return run(command, target, { version, zip: command === 'publish' ? readFileSync(zipPath) : undefined });
 }
 

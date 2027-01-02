@@ -47,8 +47,9 @@ choose **Load unpacked** and pick `dist-extension/`.
 ## Publishing an update
 
 Raise `version` in `public/manifest.json` in the pull request. When it merges to
-`main`, `.github/workflows/extension-publish.yml` checks the extension, packages it
-and submits it to both stores. A merge that doesn't raise the version sends nothing.
+`main`, `.github/workflows/extension-publish.yml` checks the extension, packages it,
+waits for the app's own deploy of that merge to succeed, and submits it to both
+stores. A merge that doesn't raise the version sends nothing.
 
 - Both stores still review each update before people get it.
 - Only the package is sent. Store text, screenshots and privacy answers are edited
