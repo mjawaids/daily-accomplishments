@@ -1,0 +1,121 @@
+# Sends the browser extension to the Chrome Web Store and Microsoft Edge
+# Add-ons. Setup, keys and what to do when a store refuses: extension/README.md.
+#
+# - A merge to main that raises the version in extension/public/manifest.json:
+#   checks, packages and submits it to both stores. Each store still reviews it.
+#   A merge that leaves the version alone sends nothing.
+# - Run by hand, "check keys": proves the keys work and changes nothing.
+# - Run by hand, "publish": submits the version on main (for a store that was
+#   skipped). Chrome is left alone when it already has that version.
+#
+# Store text, screenshots and privacy answers are still edited in the stores.
+name: Publish extension
+
+on:
+  push:
+    branches: [main]
+    paths: ['extension/public/manifest.json']
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [check keys, publish]
+        default: check keys
+      store:
+        description: Which store
+        type: choice
+        options: [both, chrome, edge]
+        default: both
+
+permissions:
+  contents: read
+
+# One submission at a time; never stop one halfway through.
+concurrency:
+  group: extension-publish
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.raised.outputs.raised == 'true' || inputs.action == 'publish' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # compares the version with the one before the merge
+      - name: Was the extension's version raised?
+        id: raised
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: node scripts/publish-extension.mjs raised "$BEFORE"
+
+  # Installs packages and runs the extension, so it gets no store keys.
+  package:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck:extension
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run extension:check
+      - name: Build
+        env:
+          VITE_SUPABASE_URL: https://wojqiexptcgcvqeapgji.supabase.co
+          # The public (anon) key: it is in the website and in every installed
+          # copy of the extension. Access is controlled by row-level security.
+          VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndvanFpZXhwdGNnY3ZxZWFwZ2ppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTAwNTc3NDcsImV4cCI6MjA2NTYzMzc0N30.Yhz3gb068NLL0vNwqjCCSyIaw6umJmy8DQjWB0JYcDk
+        run: npm run build:extension
+      - name: Zip
+        run: |
+          (cd dist-extension && zip -qr ../extension.zip .)
+          test "$(unzip -p extension.zip manifest.json | jq -r .version)" = "$(jq -r .version extension/public/manifest.json)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: extension.zip
+          if-no-files-found: error
+
+  store:
+    name: ${{ matrix.store }}
+    needs: [plan, package]
+    # Also runs when "package" was skipped, which is how "check keys" works.
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.package.result == 'success' || inputs.action == 'check keys')
+    runs-on: ubuntu-latest
+    environment: extension-stores
+    strategy:
+      fail-fast: false # one store's refusal doesn't stop the other
+      matrix:
+        store: ${{ fromJSON((inputs.store || 'both') == 'both' && '["chrome","edge"]' || format('["{0}"]', inputs.store)) }}
+    env:
+      CHROME_EXTENSION_ID: bpflaamilpgnpilicagnmeakkbomhlpm
+      CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+      CHROME_SERVICE_ACCOUNT_KEY: ${{ secrets.CHROME_SERVICE_ACCOUNT_KEY }}
+      EDGE_PRODUCT_ID: bc835552-c6b7-4068-be9d-6e4f79a3d159
+      EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+      EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+      STORE: ${{ matrix.store }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check keys
+        if: needs.plan.outputs.publish != 'true'
+        run: node scripts/publish-extension.mjs check "$STORE"
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.publish == 'true'
+        with:
+          name: extension
+      - name: Submit
+        if: needs.plan.outputs.publish == 'true'
+        run: node scripts/publish-extension.mjs publish "$STORE" extension.zip
