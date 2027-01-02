@@ -228,6 +228,7 @@ daily-accomplishments/
 ├── .github/workflows/
 │   ├── ci.yml                     # PR checks: lint, tests, typecheck (functions, ui:check fixtures, extension), builds, migration dry-run
 │   ├── deploy.yml                 # main: migrate, deploy to Netlify, tag + release
+│   ├── extension-publish.yml      # main: sends a raised extension version to the Chrome and Edge stores
 │   └── android.yml                # Google Play app: Bubblewrap TWA build -> signed .aab artifact
 ├── android/
 │   ├── twa-manifest.json          # Play app (TWA) config: package, start URL, colors, signing alias
@@ -294,6 +295,7 @@ daily-accomplishments/
 ├── scripts/
 │   ├── check-build-env.mjs        # Fails the Netlify build if required VITE_* vars are missing
 │   ├── extension-check.mjs        # npm run extension:check: uses the built extension in Chromium, screenshots + axe
+│   ├── publish-extension.mjs      # Uploads and submits the extension to the stores (run by extension-publish.yml)
 │   ├── ui-check.mjs               # npm run ui:check: screenshots + axe accessibility scan
 │   └── ui-check/                  # Fake Supabase, fixture scenarios and a PWA-update stub for ui:check
 └── vite.config.ts                 # Vite + PWA (Workbox) config; injects __APP_VERSION__

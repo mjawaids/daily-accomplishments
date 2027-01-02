@@ -8,6 +8,7 @@ Actions from the `main` branch. Nothing else deploys or changes the schema.
 | Pull request into `main` | `.github/workflows/ci.yml` | lint, tests, function typecheck, build; `supabase db push --dry-run` against production (read-only) |
 | Push to `main` | `.github/workflows/deploy.yml` | `supabase db push`, then `netlify deploy --prod` (builds with Netlify's production env vars) |
 | PR or push touching `android/**`, or run by hand | `.github/workflows/android.yml` | Builds the Google Play app (Bubblewrap TWA) as a signed `.aab` artifact; uploading it to Play is manual. See [android/README.md](android/README.md) |
+| Push to `main` that raises the version in `extension/public/manifest.json`, or run by hand | `.github/workflows/extension-publish.yml` | Submits the browser extension to the Chrome and Edge stores. See [extension/README.md](extension/README.md) |
 
 Each Netlify deploy's message starts with the version and commit SHA
 (`v1.4.2 <sha>: ...`), so the live version is always traceable to a commit.
@@ -46,6 +47,9 @@ failed deploy consumes no tag. `package.json`'s `version` in git is a
 | `SUPABASE_ACCESS_TOKEN` | Supabase personal access token (Account > Access Tokens). No database password is needed. |
 | `NETLIFY_AUTH_TOKEN` | Netlify personal access token |
 | `NETLIFY_SITE_ID` | Netlify project ID |
+
+The browser extension's store keys are in the `extension-stores` environment
+instead; [extension/README.md](extension/README.md) lists them.
 
 App configuration (`VITE_*`, `SUPABASE_SERVICE_ROLE_KEY`,
 `ONESIGNAL_REST_API_KEY`, `PADDLE_WEBHOOK_SECRET`) lives in Netlify's
