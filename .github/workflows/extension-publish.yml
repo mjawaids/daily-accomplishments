@@ -99,7 +99,7 @@ jobs:
               *) break ;;
             esac
           done
-          echo "::error::The deploy of this merge (deploy.yml) did not go through (${result:-still running after 20 minutes}), so the extension was not sent. Once it has, use Re-run failed jobs here."
+          echo "::error::The deploy of this merge (deploy.yml) did not go through (${result:-still running after 20 minutes}), so the extension was not sent. Once the site is up to date, run this workflow by hand with publish. Do not re-run an old deploy."
           exit 1
 
   store:
